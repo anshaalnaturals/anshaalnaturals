@@ -1,0 +1,278 @@
+{
+  "entities": {
+    "Order": {
+      "title": "Order",
+      "description": "Private full order record containing customer shipping and contact details, readable only by store admins or the authenticated owner.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "description": "Unique order identifier matching document ID.",
+          "minLength": 5,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the buyer if signed in, or empty string for guest checkout.",
+          "maxLength": 128
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Customer full name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "Customer phone or WhatsApp number.",
+          "minLength": 6,
+          "maxLength": 40
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Customer email address.",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "address": {
+          "type": "string",
+          "description": "Street shipping address.",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "city": {
+          "type": "string",
+          "description": "Destination city.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "postalCode": {
+          "type": "string",
+          "description": "Destination postal or ZIP code.",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "regionId": {
+          "type": "string",
+          "description": "Shipping region identifier.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "regionName": {
+          "type": "string",
+          "description": "Shipping region display name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "paymentMethod": {
+          "type": "string",
+          "description": "Selected checkout payment method.",
+          "enum": ["cod", "bank", "payfast"]
+        },
+        "currency": {
+          "type": "string",
+          "description": "Currency selected at checkout.",
+          "enum": ["PKR", "USD", "GBP", "AED", "EUR", "CAD"]
+        },
+        "subtotalPkr": {
+          "type": "number",
+          "description": "Order subtotal in PKR."
+        },
+        "shippingPkr": {
+          "type": "number",
+          "description": "Shipping fee in PKR."
+        },
+        "totalPkr": {
+          "type": "number",
+          "description": "Total order amount in PKR."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of purchased items (1 to 20 items)."
+        },
+        "statusStep": {
+          "type": "number",
+          "description": "Fulfillment stage: 0 Confirmed, 1 Freshly Packed & Sealed, 2 Dispatched with Courier, 3 Delivered."
+        },
+        "courier": {
+          "type": "string",
+          "description": "Assigned courier company name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "trackingCode": {
+          "type": "string",
+          "description": "Courier airway bill or tracking number.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when order was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when order status was last updated."
+        }
+      },
+      "required": [
+        "orderId",
+        "ownerUid",
+        "customerName",
+        "phone",
+        "email",
+        "address",
+        "city",
+        "postalCode",
+        "regionId",
+        "regionName",
+        "paymentMethod",
+        "currency",
+        "subtotalPkr",
+        "shippingPkr",
+        "totalPkr",
+        "items",
+        "statusStep",
+        "courier",
+        "trackingCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderTracking": {
+      "title": "OrderTracking",
+      "description": "Privacy-safe public order tracking record without email, phone, full name, or street address.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "description": "Unique order identifier matching document ID.",
+          "minLength": 5,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Privacy-masked buyer label (e.g. Bilal S.).",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "city": {
+          "type": "string",
+          "description": "Destination city.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "regionName": {
+          "type": "string",
+          "description": "Shipping region display name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "statusStep": {
+          "type": "number",
+          "description": "Fulfillment stage: 0 Confirmed, 1 Freshly Packed & Sealed, 2 Dispatched with Courier, 3 Delivered."
+        },
+        "courier": {
+          "type": "string",
+          "description": "Assigned courier company name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "trackingCode": {
+          "type": "string",
+          "description": "Courier airway bill or tracking number.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "itemCount": {
+          "type": "number",
+          "description": "Total count of pouches/units in the order."
+        },
+        "totalPkr": {
+          "type": "number",
+          "description": "Total order amount in PKR."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Currency selected at checkout.",
+          "enum": ["PKR", "USD", "GBP", "AED", "EUR", "CAD"]
+        },
+        "itemSummaries": {
+          "type": "array",
+          "description": "Bounded list of item thumbnails and labels (1 to 10 entries) for display."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when order was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when tracking status was last updated."
+        }
+      },
+      "required": [
+        "orderId",
+        "displayName",
+        "city",
+        "regionName",
+        "statusStep",
+        "courier",
+        "trackingCode",
+        "itemCount",
+        "totalPkr",
+        "currency",
+        "itemSummaries",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized store administrator document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified administrator email address.",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "email", "addedAt"]
+    }
+  },
+  "firestore": {
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Private full order documents with customer PII, accessible only to store admins or the owning signed-in user."
+    },
+    "/orderTracking/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderTracking" },
+      "description": "Privacy-safe public order tracking status documents readable by Order ID for live fulfillment updates."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Allowlist of authorized store administrator UIDs."
+    }
+  }
+}

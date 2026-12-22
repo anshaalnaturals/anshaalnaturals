@@ -1,6 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Check, Package, Search, X } from 'lucide-react';
 import { formatMoney } from '../data/catalog';
+import {
+  fetchPublicTrackingById,
+  formatPrivacyDisplayName,
+  type PublicOrderTracking,
+} from '../lib/firebase';
 import type { PlacedOrder } from '../types';
 
 interface TrackOrderModalProps {
@@ -17,6 +22,29 @@ const STEPS = [
   'Delivered',
 ];
 
+function fromLocalOrder(order: PlacedOrder): PublicOrderTracking {
+  return {
+    orderId: order.orderId,
+    displayName: formatPrivacyDisplayName(order.customerName),
+    city: order.city,
+    regionName: order.regionName,
+    statusStep: order.statusStep,
+    courier: order.courier,
+    trackingCode: order.trackingCode,
+    itemCount: order.items.reduce((sum, i) => sum + i.quantity, 0),
+    totalPkr: order.totalPkr,
+    currency: order.currency,
+    itemSummaries: order.items.slice(0, 10).map((i) => ({
+      name: i.name,
+      variantLabel: i.variantLabel,
+      quantity: i.quantity,
+      image: i.image,
+    })),
+    createdAt: order.createdAt,
+    updatedAt: order.createdAt,
+  };
+}
+
 export function TrackOrderModal({
   open,
   orders,
@@ -24,23 +52,49 @@ export function TrackOrderModal({
   onClose,
 }: TrackOrderModalProps) {
   const [query, setQuery] = useState(initialOrderId);
-  const [found, setFound] = useState<PlacedOrder | null>(null);
+  const [found, setFound] = useState<PublicOrderTracking | null>(null);
+  const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+
+  const lookup = async (id: string) => {
+    const cleaned = id.trim();
+    if (!cleaned) return;
+    setLoading(true);
+    setSearched(true);
+
+    // 1. Check live Firestore tracking first (works from any device)
+    try {
+      const cloudRecord = await fetchPublicTrackingById(cleaned);
+      if (cloudRecord) {
+        setFound(cloudRecord);
+        setLoading(false);
+        return;
+      }
+    } catch {
+      // Fall back to local orders gracefully if offline or permission error
+    }
+
+    // 2. Fallback to local/sample orders by Order ID or tracking code
+    const lower = cleaned.toLowerCase();
+    const localMatch = orders.find(
+      (o) =>
+        o.orderId.toLowerCase() === lower || o.trackingCode.toLowerCase() === lower
+    );
+    setFound(localMatch ? fromLocalOrder(localMatch) : null);
+    setLoading(false);
+  };
 
   useEffect(() => {
     if (!open) return;
     setQuery(initialOrderId);
     if (initialOrderId) {
-      const match = orders.find(
-        (o) => o.orderId.toLowerCase() === initialOrderId.trim().toLowerCase()
-      );
-      setFound(match ?? null);
-      setSearched(true);
+      void lookup(initialOrderId);
     } else {
       setFound(null);
       setSearched(false);
     }
-  }, [open, initialOrderId, orders]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, initialOrderId]);
 
   useEffect(() => {
     if (!open) return;
@@ -53,19 +107,9 @@ export function TrackOrderModal({
 
   if (!open) return null;
 
-  const lookup = (id: string) => {
-    const cleaned = id.trim().toLowerCase();
-    const match = orders.find(
-      (o) =>
-        o.orderId.toLowerCase() === cleaned || o.trackingCode.toLowerCase() === cleaned
-    );
-    setFound(match ?? null);
-    setSearched(true);
-  };
-
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    lookup(query);
+    void lookup(query);
   };
 
   return (
@@ -89,12 +133,13 @@ export function TrackOrderModal({
           <X className="h-4.5 w-4.5" />
         </button>
 
-        <p className="text-[12.5px] font-semibold text-[#9E3E1F]">Order Lookup</p>
+        <p className="text-[12.5px] font-semibold text-[#9E3E1F]">Live Order Lookup</p>
         <h2 className="mt-1 font-serif text-[26px] font-medium text-[#261E19]">
           Track Your Harvest Parcel
         </h2>
         <p className="mt-1.5 text-[13.5px] text-[#5B5047]">
-          Enter your Anshaal Naturals Order ID or TCS / DHL tracking number.
+          Enter your Anshaal Naturals Order ID to see live packing, courier, and
+          delivery updates from any device.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-5 flex gap-2">
@@ -109,9 +154,10 @@ export function TrackOrderModal({
           </div>
           <button
             type="submit"
-            className="shrink-0 rounded-lg bg-[#9E3E1F] px-5 py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#843218] cursor-pointer"
+            disabled={loading}
+            className="shrink-0 rounded-lg bg-[#9E3E1F] px-5 py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#843218] disabled:opacity-60 cursor-pointer"
           >
-            Track
+            {loading ? 'Checking...' : 'Track'}
           </button>
         </form>
 
@@ -125,7 +171,7 @@ export function TrackOrderModal({
                 type="button"
                 onClick={() => {
                   setQuery(o.orderId);
-                  lookup(o.orderId);
+                  void lookup(o.orderId);
                 }}
                 className="font-mono font-medium text-[#9E3E1F] underline-offset-2 hover:underline cursor-pointer"
               >
@@ -135,14 +181,20 @@ export function TrackOrderModal({
           </div>
         )}
 
-        {searched && !found && (
+        {loading && (
+          <div className="mt-6 rounded-xl border border-[#E7E0D6] bg-white p-5 text-center text-[13.5px] text-[#5B5047]">
+            Checking live status for <strong className="text-[#261E19]">{query}</strong>...
+          </div>
+        )}
+
+        {!loading && searched && !found && (
           <div className="mt-6 rounded-xl border border-[#E7E0D6] bg-white p-5 text-center text-[13.5px] text-[#5B5047]">
             No order found matching <strong className="text-[#261E19]">{query}</strong>.
             Double-check your Order ID and try again.
           </div>
         )}
 
-        {found && (
+        {!loading && found && (
           <div className="mt-6 rounded-xl border border-[#E7E0D6] bg-white p-5">
             <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#F0E9DF] pb-4">
               <div>
@@ -150,7 +202,7 @@ export function TrackOrderModal({
                   {found.orderId}
                 </p>
                 <p className="mt-0.5 text-[12.5px] text-[#6D6258]">
-                  {found.customerName} · {found.city}
+                  {found.displayName} · {found.city}
                 </p>
               </div>
               <div className="text-right">
@@ -186,7 +238,7 @@ export function TrackOrderModal({
             <div className="mt-5 flex items-center justify-between border-t border-[#F0E9DF] pt-4 text-[13px]">
               <span className="inline-flex items-center gap-1.5 text-[#5B5047]">
                 <Package className="h-4 w-4 text-[#9E3E1F]" />
-                {found.items.reduce((s, i) => s + i.quantity, 0)} item(s)
+                {found.itemCount} item(s)
               </span>
               <span className="font-semibold tabular-nums text-[#261E19]">
                 {formatMoney(found.totalPkr, found.currency)}

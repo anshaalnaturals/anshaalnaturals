@@ -9,6 +9,7 @@ interface FooterProps {
   onSelectCategory: (category: ProductCategory) => void;
   onOpenTrackOrder: () => void;
   onOpenInfoPage: (page: InfoPageId) => void;
+  onOpenAdmin: () => void;
 }
 
 const NEWSLETTER_KEY = 'anshaal_newsletter_emails';
@@ -17,6 +18,7 @@ export function Footer({
   onSelectCategory,
   onOpenTrackOrder,
   onOpenInfoPage,
+  onOpenAdmin,
 }: FooterProps) {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
@@ -259,6 +261,13 @@ export function Footer({
               {link.label}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={onOpenAdmin}
+            className="text-[#E4B97B] transition-colors hover:text-white cursor-pointer"
+          >
+            Admin Panel
+          </button>
         </div>
       </div>
     </footer>

@@ -14,6 +14,7 @@ import {
   formatOrderItemsText,
   sendOrderEmailNotification,
 } from '../config/notifications';
+import { auth, createOrderInCloud } from '../lib/firebase';
 import type { CartItem, CurrencyCode, PaymentMethod, PlacedOrder } from '../types';
 import type { CustomerAccount } from './AccountModal';
 
@@ -149,6 +150,9 @@ export function CheckoutModal({
     onPlaceOrder(newOrder);
     setConfirmedOrder(newOrder);
     setEmailError('');
+    void createOrderInCloud(newOrder, auth.currentUser?.uid ?? '').catch((err) => {
+      console.error('Cloud order sync error:', err);
+    });
     void sendOrderEmailNotification(newOrder, paymentLabel).then((result) => {
       if (!result.ok) {
         setEmailError(result.error || 'Could not send email alert.');

@@ -23,6 +23,12 @@ import { CustomerReviewsSection } from './components/CustomerReviewsSection';
 import { RecentOrdersSection } from './components/RecentOrdersSection';
 import { InfoModal, type InfoPageId } from './components/InfoModal';
 import { AccountModal, type CustomerAccount } from './components/AccountModal';
+import { AdminPanelModal } from './components/AdminPanelModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import {
+  fetchRecentPublicTracking,
+  type PublicOrderTracking,
+} from './lib/firebase';
 import type {
   CartItem,
   CategoryShowcaseItem,
@@ -75,6 +81,8 @@ export default function App() {
   } | null>(null);
   const [activeInfoPage, setActiveInfoPage] = useState<InfoPageId | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [liveTracking, setLiveTracking] = useState<PublicOrderTracking[]>([]);
   const [account, setAccount] = useState<CustomerAccount | null>(() => {
     try {
       const saved = localStorage.getItem(ACCOUNT_STORAGE_KEY);
@@ -111,6 +119,69 @@ export default function App() {
       // Ignore storage errors
     }
   }, [account]);
+
+  useEffect(() => {
+    let active = true;
+    fetchRecentPublicTracking(6)
+      .then((rows) => {
+        if (active && rows.length > 0) setLiveTracking(rows);
+      })
+      .catch(() => {
+        // Keep local orders gracefully if offline
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const mergedOrders = useMemo(() => {
+    const byId = new Map<string, PlacedOrder>();
+    orders.forEach((o) => byId.set(o.orderId, o));
+    liveTracking.forEach((t) => {
+      const existing = byId.get(t.orderId);
+      if (existing) {
+        byId.set(t.orderId, {
+          ...existing,
+          statusStep: t.statusStep,
+          courier: t.courier,
+          trackingCode: t.trackingCode,
+        });
+      } else {
+        byId.set(t.orderId, {
+          orderId: t.orderId,
+          createdAt: t.createdAt,
+          customerName: t.displayName,
+          phone: '',
+          email: '',
+          address: '',
+          city: t.city,
+          postalCode: '',
+          regionId: 'pakistan',
+          regionName: t.regionName,
+          paymentMethod: 'cod',
+          currency: t.currency,
+          subtotalPkr: t.totalPkr,
+          shippingPkr: 0,
+          totalPkr: t.totalPkr,
+          items: t.itemSummaries.map((s) => ({
+            productId: s.name.toLowerCase().replace(/\s+/g, '-'),
+            variantLabel: s.variantLabel,
+            unitPricePkr: 0,
+            name: s.name,
+            image: s.image,
+            origin: '',
+            quantity: s.quantity,
+          })),
+          statusStep: t.statusStep,
+          courier: t.courier,
+          trackingCode: t.trackingCode,
+        });
+      }
+    });
+    return Array.from(byId.values()).sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt)
+    );
+  }, [orders, liveTracking]);
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -240,7 +311,8 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF8F4] text-[#261E19]">
+    <ErrorBoundary>
+      <div className="min-h-screen bg-[#FAF8F4] text-[#261E19]">
       <Header
         bagCount={bagCount}
         accountName={account?.name ?? null}
@@ -404,7 +476,7 @@ export default function App() {
         <CustomerReviewsSection />
 
         <RecentOrdersSection
-          orders={orders}
+          orders={mergedOrders}
           currency={currency}
           account={account}
           onOpenAccount={() => setAccountOpen(true)}
@@ -420,6 +492,7 @@ export default function App() {
         onSelectCategory={(cat) => handleSelectCategory(cat)}
         onOpenTrackOrder={() => handleOpenTrackOrder()}
         onOpenInfoPage={(page) => setActiveInfoPage(page)}
+        onOpenAdmin={() => setAdminOpen(true)}
       />
 
       <ProductModal
@@ -460,7 +533,7 @@ export default function App() {
 
       <TrackOrderModal
         open={trackOpen}
-        orders={orders}
+        orders={mergedOrders}
         initialOrderId={trackInitialId}
         onClose={() => setTrackOpen(false)}
       />
@@ -468,7 +541,7 @@ export default function App() {
       <AccountModal
         open={accountOpen}
         account={account}
-        orders={orders}
+        orders={mergedOrders}
         onClose={() => setAccountOpen(false)}
         onLogin={(acc) => setAccount(acc)}
         onLogout={() => setAccount(null)}
@@ -476,10 +549,16 @@ export default function App() {
         onReorder={handleReorder}
       />
 
+      <AdminPanelModal
+        open={adminOpen}
+        onClose={() => setAdminOpen(false)}
+      />
+
       <InfoModal
         page={activeInfoPage}
         onClose={() => setActiveInfoPage(null)}
       />
-    </div>
+      </div>
+    </ErrorBoundary>
   );
 }
