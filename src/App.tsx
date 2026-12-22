@@ -132,6 +132,17 @@ export default function App() {
   }, [account]);
 
   useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('admin') === '1') {
+        setAdminOpen(true);
+      }
+    } catch {
+      // Ignore URL edge cases
+    }
+  }, []);
+
+  useEffect(() => {
     let active = true;
     fetchRecentPublicTracking(6)
       .then((rows) => {
@@ -538,7 +549,6 @@ export default function App() {
         onSelectCategory={(cat) => handleSelectCategory(cat)}
         onOpenTrackOrder={() => handleOpenTrackOrder()}
         onOpenInfoPage={(page) => setActiveInfoPage(page)}
-        onOpenAdmin={() => setAdminOpen(true)}
       />
 
       <ProductModal
@@ -604,7 +614,18 @@ export default function App() {
         productOverrides={productOverrides}
         onStoreSettingsChange={(next) => setSaleSettings(next)}
         onProductOverridesChange={(next) => setProductOverrides(next)}
-        onClose={() => setAdminOpen(false)}
+        onClose={() => {
+          setAdminOpen(false);
+          try {
+            const url = new URL(window.location.href);
+            if (url.searchParams.has('admin')) {
+              url.searchParams.delete('admin');
+              window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+            }
+          } catch {
+            // Ignore history edge cases
+          }
+        }}
       />
 
       <InfoModal
