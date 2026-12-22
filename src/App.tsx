@@ -132,30 +132,6 @@ export default function App() {
   }, [account]);
 
   useEffect(() => {
-    // Dynamic canonical URL and OpenGraph URL for SEO across custom domain or previews
-    try {
-      const url = `${window.location.origin}${window.location.pathname}`;
-      let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-      if (!canonical) {
-        canonical = document.createElement('link');
-        canonical.rel = 'canonical';
-        document.head.appendChild(canonical);
-      }
-      canonical.href = url;
-
-      let ogUrl = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
-      if (!ogUrl) {
-        ogUrl = document.createElement('meta');
-        ogUrl.setAttribute('property', 'og:url');
-        document.head.appendChild(ogUrl);
-      }
-      ogUrl.content = url;
-    } catch {
-      // Ignore DOM edge cases
-    }
-  }, []);
-
-  useEffect(() => {
     let active = true;
     fetchRecentPublicTracking(6)
       .then((rows) => {
