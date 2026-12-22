@@ -7,6 +7,7 @@ import {
 import {
   Timestamp,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocFromServer,
@@ -16,11 +17,17 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  setDoc,
   where,
   writeBatch,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
-import type { CurrencyCode, PlacedOrder } from '../types';
+import type {
+  CurrencyCode,
+  PlacedOrder,
+  ProductOverride,
+  StoreSettings,
+} from '../types';
 
 export const ADMIN_EMAIL = 'arhconstructionbuilders@gmail.com';
 
@@ -349,5 +356,113 @@ export async function fetchRecentPublicTracking(
     );
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function fetchStoreSettings(): Promise<StoreSettings | null> {
+  const path = 'storeSettings/main';
+  try {
+    const snap = await getDoc(doc(db, 'storeSettings', 'main'));
+    if (!snap.exists()) return null;
+    const data = snap.data() as Record<string, unknown>;
+    return {
+      saleActive: Boolean(data.saleActive),
+      discountPercent: Math.max(
+        0,
+        Math.min(90, Math.round(Number(data.discountPercent ?? 0)))
+      ),
+      promoCode: clamp(String(data.promoCode ?? 'LAUNCH50'), 32) || 'LAUNCH50',
+      saleEndIso:
+        clamp(String(data.saleEndIso ?? '2027-01-20T23:59:59Z'), 64) ||
+        '2027-01-20T23:59:59Z',
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function saveStoreSettings(settings: StoreSettings): Promise<void> {
+  const path = 'storeSettings/main';
+  const cleanDiscount = Math.max(
+    0,
+    Math.min(90, Math.round(Number(settings.discountPercent) || 0))
+  );
+  const cleanCode = clamp(settings.promoCode, 32).toUpperCase() || 'LAUNCH50';
+  const cleanEndIso =
+    clamp(settings.saleEndIso, 64) || '2027-01-20T23:59:59Z';
+  try {
+    await setDoc(doc(db, 'storeSettings', 'main'), {
+      saleActive: Boolean(settings.saleActive),
+      discountPercent: cleanDiscount,
+      promoCode: cleanCode,
+      saleEndIso: cleanEndIso,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function fetchProductOverrides(): Promise<
+  Record<string, ProductOverride>
+> {
+  const path = 'productOverrides';
+  try {
+    const q = query(
+      collection(db, path),
+      where('updatedAt', '>', Timestamp.fromMillis(0)),
+      limit(50)
+    );
+    const snap = await getDocs(q);
+    const result: Record<string, ProductOverride> = {};
+    snap.docs.forEach((d) => {
+      const data = d.data() as Record<string, unknown>;
+      const productId = String(data.productId ?? d.id);
+      const prices = Array.isArray(data.variantPricesPkr)
+        ? data.variantPricesPkr
+            .slice(0, 10)
+            .map((p) => Math.max(0, Math.min(10000000, Math.round(Number(p) || 0))))
+        : [];
+      if (productId && prices.length > 0) {
+        result[productId] = {
+          productId,
+          inStock: data.inStock !== false,
+          variantPricesPkr: prices,
+        };
+      }
+    });
+    return result;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function saveProductOverride(
+  override: ProductOverride
+): Promise<void> {
+  const safeId = override.productId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+  const path = `productOverrides/${safeId}`;
+  const cleanPrices = override.variantPricesPkr
+    .slice(0, 10)
+    .map((p) => Math.max(0, Math.min(10000000, Math.round(Number(p) || 0))));
+  try {
+    await setDoc(doc(db, 'productOverrides', safeId), {
+      productId: safeId,
+      inStock: Boolean(override.inStock),
+      variantPricesPkr: cleanPrices,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteProductOverride(productId: string): Promise<void> {
+  const safeId = productId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+  const path = `productOverrides/${safeId}`;
+  try {
+    await deleteDoc(doc(db, 'productOverrides', safeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }

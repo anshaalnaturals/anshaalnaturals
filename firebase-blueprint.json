@@ -259,6 +259,67 @@
         }
       },
       "required": ["uid", "email", "addedAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Public non-PII store-wide launch sale configuration editable only by verified admins.",
+      "type": "object",
+      "properties": {
+        "saleActive": {
+          "type": "boolean",
+          "description": "Whether the launch sale banner and discount pricing are currently active."
+        },
+        "discountPercent": {
+          "type": "number",
+          "description": "Whole-number percentage discount (0 to 90)."
+        },
+        "promoCode": {
+          "type": "string",
+          "description": "Displayed promotional code.",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "saleEndIso": {
+          "type": "string",
+          "description": "ISO date-time string for the countdown timer end.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last settings update."
+        }
+      },
+      "required": ["saleActive", "discountPercent", "promoCode", "saleEndIso", "updatedAt"]
+    },
+    "ProductOverride": {
+      "title": "ProductOverride",
+      "description": "Public per-product stock status and regular PKR variant price overrides editable only by verified admins.",
+      "type": "object",
+      "properties": {
+        "productId": {
+          "type": "string",
+          "description": "Catalog product ID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "inStock": {
+          "type": "boolean",
+          "description": "Whether the product is currently available for purchase."
+        },
+        "variantPricesPkr": {
+          "type": "array",
+          "description": "Ordered list of regular PKR prices corresponding to the product variants (1 to 10 entries)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last product override update."
+        }
+      },
+      "required": ["productId", "inStock", "variantPricesPkr", "updatedAt"]
     }
   },
   "firestore": {
@@ -273,6 +334,14 @@
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Allowlist of authorized store administrator UIDs."
+    },
+    "/storeSettings/{docId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Public store-wide launch sale settings (docId: main), writable only by verified admins."
+    },
+    "/productOverrides/{productId}": {
+      "schema": { "$ref": "#/entities/ProductOverride" },
+      "description": "Public per-product stock and regular PKR price overrides, writable only by verified admins."
     }
   }
 }

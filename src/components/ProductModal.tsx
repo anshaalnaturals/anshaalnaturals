@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Check, Minus, Plus, X } from 'lucide-react';
 import { formatMoney } from '../data/catalog';
-import { LAUNCH_DISCOUNT_PERCENT, LAUNCH_SALE_ACTIVE, getSalePricePkr } from '../config/sale';
-import type { CurrencyCode, Product, ProductVariant } from '../types';
+import { DEFAULT_STORE_SETTINGS, computeSalePricePkr } from '../config/sale';
+import type {
+  CurrencyCode,
+  Product,
+  ProductVariant,
+  StoreSettings,
+} from '../types';
 
 interface ProductModalProps {
   product: Product | null;
   initialVariantIndex: number;
+  saleSettings?: StoreSettings;
   currency: CurrencyCode;
   onClose: () => void;
   onAddToBag: (product: Product, variant: ProductVariant, quantity: number) => void;
@@ -15,6 +21,7 @@ interface ProductModalProps {
 export function ProductModal({
   product,
   initialVariantIndex,
+  saleSettings = DEFAULT_STORE_SETTINGS,
   currency,
   onClose,
   onAddToBag,
@@ -39,6 +46,8 @@ export function ProductModal({
   if (!product) return null;
 
   const variant = product.variants[selectedIdx] ?? product.variants[0];
+  const outOfStock = product.inStock === false;
+  const saleActive = saleSettings.saleActive && saleSettings.discountPercent > 0;
 
   return (
     <div
@@ -112,7 +121,8 @@ export function ProductModal({
                       : 'border border-[#E3DBD0] bg-white text-[#4A3F37] hover:bg-[#FAF6F0]'
                   }`}
                 >
-                  {v.label} · {formatMoney(getSalePricePkr(v.pricePkr), currency)}
+                  {v.label} ·{' '}
+                  {formatMoney(computeSalePricePkr(v.pricePkr, saleSettings), currency)}
                 </button>
               ))}
             </div>
@@ -123,9 +133,10 @@ export function ProductModal({
               <div className="inline-flex items-center rounded-lg border border-[#E3DBD0]">
                 <button
                   type="button"
+                  disabled={outOfStock}
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   aria-label="Decrease quantity"
-                  className="flex h-10 w-10 items-center justify-center text-[#261E19] transition-colors hover:bg-[#FAF6F0] cursor-pointer"
+                  className="flex h-10 w-10 items-center justify-center text-[#261E19] transition-colors hover:bg-[#FAF6F0] disabled:opacity-40 cursor-pointer"
                 >
                   <Minus className="h-3.5 w-3.5" />
                 </button>
@@ -134,9 +145,10 @@ export function ProductModal({
                 </span>
                 <button
                   type="button"
+                  disabled={outOfStock}
                   onClick={() => setQuantity((q) => q + 1)}
                   aria-label="Increase quantity"
-                  className="flex h-10 w-10 items-center justify-center text-[#261E19] transition-colors hover:bg-[#FAF6F0] cursor-pointer"
+                  className="flex h-10 w-10 items-center justify-center text-[#261E19] transition-colors hover:bg-[#FAF6F0] disabled:opacity-40 cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                 </button>
@@ -144,32 +156,42 @@ export function ProductModal({
               <div className="flex items-baseline gap-2">
                 <p className="text-[18px] font-semibold tabular-nums text-[#261E19]">
                   {formatMoney(
-                    getSalePricePkr(variant.pricePkr) * quantity,
+                    computeSalePricePkr(variant.pricePkr, saleSettings) * quantity,
                     currency
                   )}
                 </p>
-                {LAUNCH_SALE_ACTIVE && (
+                {saleActive && (
                   <p className="text-[13px] tabular-nums text-[#8A7F75] line-through">
                     {formatMoney(variant.pricePkr * quantity, currency)}
                   </p>
                 )}
               </div>
-              {LAUNCH_SALE_ACTIVE && (
-                <p className="w-full text-[11.5px] font-medium text-[#9E3E1F]">
-                  {LAUNCH_DISCOUNT_PERCENT}% Launch Off applied
+              {outOfStock ? (
+                <p className="w-full text-[11.5px] font-medium text-[#7A3F1A]">
+                  Currently out of stock
                 </p>
-              )}
+              ) : saleActive ? (
+                <p className="w-full text-[11.5px] font-medium text-[#9E3E1F]">
+                  {saleSettings.discountPercent}% Launch Off applied
+                </p>
+              ) : null}
             </div>
 
             <button
               type="button"
+              disabled={outOfStock}
               onClick={() => {
+                if (outOfStock) return;
                 onAddToBag(product, variant, quantity);
                 onClose();
               }}
-              className="rounded-lg bg-[#9E3E1F] px-6 py-3 text-[14px] font-semibold text-white transition-colors hover:bg-[#843218] cursor-pointer"
+              className={`rounded-lg px-6 py-3 text-[14px] font-semibold transition-colors ${
+                outOfStock
+                  ? 'cursor-not-allowed bg-[#D6CCC0] text-[#5B5047]'
+                  : 'cursor-pointer bg-[#9E3E1F] text-white hover:bg-[#843218]'
+              }`}
             >
-              Add to Bag
+              {outOfStock ? 'Out of Stock' : 'Add to Bag'}
             </button>
           </div>
         </div>

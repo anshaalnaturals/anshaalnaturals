@@ -17,12 +17,15 @@ import {
   LogOut,
   MessageCircle,
   Package,
+  RotateCcw,
   Search,
   ShieldCheck,
+  Tag,
   Trash2,
   X,
 } from 'lucide-react';
-import { formatMoney } from '../data/catalog';
+import { PRODUCTS, formatMoney } from '../data/catalog';
+import { DEFAULT_STORE_SETTINGS, computeSalePricePkr } from '../config/sale';
 import {
   ADMIN_EMAIL,
   OperationType,
@@ -30,15 +33,27 @@ import {
   checkIsAdminUser,
   db,
   deleteOrderInCloud,
+  deleteProductOverride,
   googleProvider,
   handleFirestoreError,
   mapDocToPlacedOrder,
+  saveProductOverride,
+  saveStoreSettings,
   updateOrderStatusInCloud,
 } from '../lib/firebase';
-import type { PlacedOrder } from '../types';
+import type {
+  PlacedOrder,
+  Product,
+  ProductOverride,
+  StoreSettings,
+} from '../types';
 
 interface AdminPanelModalProps {
   open: boolean;
+  saleSettings: StoreSettings;
+  productOverrides: Record<string, ProductOverride>;
+  onStoreSettingsChange: (next: StoreSettings) => void;
+  onProductOverridesChange: (next: Record<string, ProductOverride>) => void;
   onClose: () => void;
 }
 
@@ -334,17 +349,258 @@ function AdminOrderRow({ order }: AdminOrderRowProps) {
   );
 }
 
-export function AdminPanelModal({ open, onClose }: AdminPanelModalProps) {
+function toDateInputValue(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '2027-01-20';
+  return d.toISOString().slice(0, 10);
+}
+
+interface AdminProductRowProps {
+  product: Product;
+  override?: ProductOverride;
+  saleSettings: StoreSettings;
+  onSaved: (productId: string, next: ProductOverride | null) => void;
+}
+
+function AdminProductRow({
+  product,
+  override,
+  saleSettings,
+  onSaved,
+}: AdminProductRowProps) {
+  const basePrices = product.variants.map((v) => v.pricePkr);
+  const currentPrices =
+    override && override.variantPricesPkr.length === product.variants.length
+      ? override.variantPricesPkr
+      : basePrices;
+  const currentInStock = override ? override.inStock : true;
+
+  const [inStock, setInStock] = useState(currentInStock);
+  const [prices, setPrices] = useState<string[]>(() =>
+    currentPrices.map((p) => String(p))
+  );
+  const [saving, setSaving] = useState(false);
+  const [savedNotice, setSavedNotice] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const nextPrices =
+      override && override.variantPricesPkr.length === product.variants.length
+        ? override.variantPricesPkr
+        : product.variants.map((v) => v.pricePkr);
+    setInStock(override ? override.inStock : true);
+    setPrices(nextPrices.map((p) => String(p)));
+  }, [override, product.variants]);
+
+  const numericPrices = prices.map((val, idx) => {
+    const parsed = Math.round(Number(val));
+    return Number.isFinite(parsed) && parsed >= 0
+      ? Math.min(10000000, parsed)
+      : currentPrices[idx] ?? 0;
+  });
+
+  const hasChanges =
+    inStock !== currentInStock ||
+    numericPrices.some((p, idx) => p !== (currentPrices[idx] ?? 0));
+
+  const handleSave = async () => {
+    setSaving(true);
+    setError('');
+    setSavedNotice(false);
+    const next: ProductOverride = {
+      productId: product.id,
+      inStock,
+      variantPricesPkr: numericPrices,
+    };
+    try {
+      await saveProductOverride(next);
+      onSaved(product.id, next);
+      setSavedNotice(true);
+      window.setTimeout(() => setSavedNotice(false), 2200);
+    } catch {
+      setError('Could not save product. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleReset = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      await deleteProductOverride(product.id);
+      onSaved(product.id, null);
+      setSavedNotice(true);
+      window.setTimeout(() => setSavedNotice(false), 2200);
+    } catch {
+      setError('Could not reset product.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saleActive = saleSettings.saleActive && saleSettings.discountPercent > 0;
+
+  return (
+    <article className="rounded-xl border border-[#E7DDD0] bg-white p-4 sm:p-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+        <img
+          src={product.image}
+          alt={product.name}
+          referrerPolicy="no-referrer"
+          className="h-16 w-16 shrink-0 rounded-lg bg-[#EAE7E2] object-cover"
+        />
+
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h4 className="font-serif text-[17px] font-medium text-[#261E19]">
+                {product.name}
+              </h4>
+              <p className="text-[12px] text-[#7A6F65]">
+                {product.category}
+                {override ? ' · Custom override active' : ''}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setInStock((prev) => !prev)}
+              className={`shrink-0 rounded-lg border px-3 py-1.5 text-[12px] font-semibold transition-colors cursor-pointer ${
+                inStock
+                  ? 'border-[#C8DEC6] bg-[#EFF6EE] text-[#2F5330] hover:bg-[#E2EFE0]'
+                  : 'border-[#E6C9BC] bg-[#FDF1EC] text-[#9E3E1F] hover:bg-[#F9E3DA]'
+              }`}
+            >
+              {inStock ? 'In Stock' : 'Out of Stock'}
+            </button>
+          </div>
+
+          <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {product.variants.map((variant, idx) => {
+              const regularVal = numericPrices[idx] ?? variant.pricePkr;
+              const liveSaleVal = computeSalePricePkr(regularVal, saleSettings);
+              return (
+                <div
+                  key={variant.label}
+                  className="rounded-lg border border-[#EFE8DE] bg-[#FAF8F4] p-2.5"
+                >
+                  <label
+                    htmlFor={`price-${product.id}-${idx}`}
+                    className="block text-[11.5px] font-medium text-[#5B5047]"
+                  >
+                    {variant.label} (Regular PKR)
+                  </label>
+                  <input
+                    id={`price-${product.id}-${idx}`}
+                    type="number"
+                    min={0}
+                    max={10000000}
+                    value={prices[idx] ?? String(variant.pricePkr)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setPrices((prev) =>
+                        prev.map((item, i) => (i === idx ? val : item))
+                      );
+                    }}
+                    className="mt-1 w-full rounded-md border border-[#DFD6CA] bg-white px-2.5 py-1.5 text-[13px] font-medium tabular-nums focus:border-[#9E3E1F] focus:outline-none"
+                  />
+                  {saleActive && (
+                    <p className="mt-1 text-[11px] text-[#9E3E1F]">
+                      Live sale price:{' '}
+                      <span className="font-semibold tabular-nums">
+                        {formatMoney(liveSaleVal, 'PKR')}
+                      </span>
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {error && (
+            <p className="mt-2 text-[12px] font-medium text-[#9E3E1F]">{error}</p>
+          )}
+
+          <div className="mt-3.5 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={saving || !hasChanges}
+              onClick={handleSave}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-[12.5px] font-semibold transition-colors ${
+                saving || !hasChanges
+                  ? 'cursor-not-allowed bg-[#E8DFD2] text-[#84786E]'
+                  : 'cursor-pointer bg-[#9E3E1F] text-white hover:bg-[#843218]'
+              }`}
+            >
+              {savedNotice ? (
+                <>
+                  <Check className="h-3.5 w-3.5" />
+                  <span>Saved</span>
+                </>
+              ) : saving ? (
+                <span>Saving...</span>
+              ) : (
+                <span>Save Product</span>
+              )}
+            </button>
+
+            {override && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleReset}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#E3DBD0] bg-white px-3 py-1.5 text-[12px] font-medium text-[#5B5047] transition-colors hover:bg-[#F3ECE2] cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Reset to Default</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function AdminPanelModal({
+  open,
+  saleSettings,
+  productOverrides,
+  onStoreSettingsChange,
+  onProductOverridesChange,
+  onClose,
+}: AdminPanelModalProps) {
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [checkingRole, setCheckingRole] = useState(false);
   const [authError, setAuthError] = useState('');
 
+  const [activeTab, setActiveTab] = useState<'orders' | 'catalog'>('orders');
   const [orders, setOrders] = useState<PlacedOrder[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [filterStep, setFilterStep] = useState<'all' | 0 | 1 | 2 | 3>('all');
   const [searchQuery, setSearchQuery] = useState('');
+
+  const [draftSaleActive, setDraftSaleActive] = useState(saleSettings.saleActive);
+  const [draftDiscount, setDraftDiscount] = useState(
+    String(saleSettings.discountPercent)
+  );
+  const [draftPromoCode, setDraftPromoCode] = useState(saleSettings.promoCode);
+  const [draftEndDate, setDraftEndDate] = useState(() =>
+    toDateInputValue(saleSettings.saleEndIso)
+  );
+  const [savingSale, setSavingSale] = useState(false);
+  const [saleSavedNotice, setSaleSavedNotice] = useState(false);
+  const [saleError, setSaleError] = useState('');
+
+  useEffect(() => {
+    setDraftSaleActive(saleSettings.saleActive);
+    setDraftDiscount(String(saleSettings.discountPercent));
+    setDraftPromoCode(saleSettings.promoCode);
+    setDraftEndDate(toDateInputValue(saleSettings.saleEndIso));
+  }, [saleSettings]);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (currentUser) => {
@@ -435,6 +691,49 @@ export function AdminPanelModal({ open, onClose }: AdminPanelModalProps) {
     await signOut(auth);
   };
 
+  const handleSaveSaleSettings = async () => {
+    setSavingSale(true);
+    setSaleError('');
+    setSaleSavedNotice(false);
+    const parsedDiscount = Math.max(
+      0,
+      Math.min(90, Math.round(Number(draftDiscount) || 0))
+    );
+    const cleanCode = draftPromoCode.trim().toUpperCase().slice(0, 32) || 'LAUNCH50';
+    const nextIso = draftEndDate
+      ? `${draftEndDate}T23:59:59Z`
+      : DEFAULT_STORE_SETTINGS.saleEndIso;
+    const nextSettings: StoreSettings = {
+      saleActive: draftSaleActive,
+      discountPercent: parsedDiscount,
+      promoCode: cleanCode,
+      saleEndIso: nextIso,
+    };
+    try {
+      await saveStoreSettings(nextSettings);
+      onStoreSettingsChange(nextSettings);
+      setSaleSavedNotice(true);
+      window.setTimeout(() => setSaleSavedNotice(false), 2600);
+    } catch {
+      setSaleError('Could not save sale settings. Please try again.');
+    } finally {
+      setSavingSale(false);
+    }
+  };
+
+  const handleProductOverrideSaved = (
+    productId: string,
+    next: ProductOverride | null
+  ) => {
+    const updated = { ...productOverrides };
+    if (next) {
+      updated[productId] = next;
+    } else {
+      delete updated[productId];
+    }
+    onProductOverridesChange(updated);
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#18120E]/70 p-3 backdrop-blur-[2px] sm:p-5"
@@ -511,27 +810,33 @@ export function AdminPanelModal({ open, onClose }: AdminPanelModalProps) {
           </div>
         ) : (
           <div className="mt-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7DDD0] pb-4 text-[13px] text-[#5B5047]">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold tabular-nums text-[#261E19]">
-                  {orders.length} total order{orders.length === 1 ? '' : 's'}
-                </span>
-                <span aria-hidden="true" className="text-[#C4B7A8]">
-                  ·
-                </span>
-                <span className="tabular-nums">{counts[0]} Confirmed</span>
-                <span aria-hidden="true" className="text-[#C4B7A8]">
-                  ·
-                </span>
-                <span className="tabular-nums">{counts[1]} Packed</span>
-                <span aria-hidden="true" className="text-[#C4B7A8]">
-                  ·
-                </span>
-                <span className="tabular-nums">{counts[2]} Dispatched</span>
-                <span aria-hidden="true" className="text-[#C4B7A8]">
-                  ·
-                </span>
-                <span className="tabular-nums">{counts[3]} Delivered</span>
+            {/* Top admin tab bar + Sign Out */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7DDD0] pb-4">
+              <div className="flex flex-wrap gap-1 rounded-lg bg-[#EFE7DC] p-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('orders')}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-[13px] font-semibold transition-colors cursor-pointer ${
+                    activeTab === 'orders'
+                      ? 'bg-[#261E19] text-white'
+                      : 'text-[#4F443C] hover:bg-white/60 hover:text-[#261E19]'
+                  }`}
+                >
+                  <Package className="h-3.5 w-3.5" />
+                  <span>Orders ({orders.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('catalog')}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-[13px] font-semibold transition-colors cursor-pointer ${
+                    activeTab === 'catalog'
+                      ? 'bg-[#261E19] text-white'
+                      : 'text-[#4F443C] hover:bg-white/60 hover:text-[#261E19]'
+                  }`}
+                >
+                  <Tag className="h-3.5 w-3.5" />
+                  <span>Prices, Stock &amp; Sale</span>
+                </button>
               </div>
 
               <button
@@ -544,66 +849,221 @@ export function AdminPanelModal({ open, onClose }: AdminPanelModalProps) {
               </button>
             </div>
 
-            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex flex-wrap gap-1 rounded-lg bg-[#EFE7DC] p-1">
-                {(
-                  [
-                    { id: 'all', label: 'All' },
-                    { id: 0, label: 'Confirmed' },
-                    { id: 1, label: 'Packed' },
-                    { id: 2, label: 'Dispatched' },
-                    { id: 3, label: 'Delivered' },
-                  ] as const
-                ).map((tab) => (
-                  <button
-                    key={String(tab.id)}
-                    type="button"
-                    onClick={() => setFilterStep(tab.id)}
-                    className={`rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors cursor-pointer ${
-                      filterStep === tab.id
-                        ? 'bg-[#9E3E1F] text-white'
-                        : 'text-[#4F443C] hover:bg-white/60 hover:text-[#261E19]'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="relative w-full sm:w-[250px]">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#857A70]" />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search order ID, name, city..."
-                  className="w-full rounded-lg border border-[#E3DBD0] bg-white py-2 pl-9 pr-3 text-[13px] focus:border-[#9E3E1F] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="mt-5 space-y-4">
-              {loadingOrders ? (
-                <div className="rounded-xl border border-[#E7DDD0] bg-white p-10 text-center text-[13.5px] text-[#6D6258]">
-                  Loading live orders from database...
+            {activeTab === 'orders' ? (
+              <>
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] text-[#5B5047]">
+                  <span className="font-semibold tabular-nums text-[#261E19]">
+                    {orders.length} total order{orders.length === 1 ? '' : 's'}
+                  </span>
+                  <span aria-hidden="true" className="text-[#C4B7A8]">
+                    ·
+                  </span>
+                  <span className="tabular-nums">{counts[0]} Confirmed</span>
+                  <span aria-hidden="true" className="text-[#C4B7A8]">
+                    ·
+                  </span>
+                  <span className="tabular-nums">{counts[1]} Packed</span>
+                  <span aria-hidden="true" className="text-[#C4B7A8]">
+                    ·
+                  </span>
+                  <span className="tabular-nums">{counts[2]} Dispatched</span>
+                  <span aria-hidden="true" className="text-[#C4B7A8]">
+                    ·
+                  </span>
+                  <span className="tabular-nums">{counts[3]} Delivered</span>
                 </div>
-              ) : filteredOrders.length === 0 ? (
-                <div className="rounded-xl border border-[#E7DDD0] bg-white p-10 text-center">
-                  <Package className="mx-auto h-7 w-7 text-[#9E3E1F]" />
-                  <p className="mt-3 font-serif text-[19px] font-medium text-[#261E19]">
-                    No orders found yet
-                  </p>
-                  <p className="mt-1 text-[13.5px] text-[#6D6258]">
-                    Every new order placed on your storefront will appear here in real
-                    time automatically.
-                  </p>
+
+                <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-wrap gap-1 rounded-lg bg-[#EFE7DC] p-1">
+                    {(
+                      [
+                        { id: 'all', label: 'All' },
+                        { id: 0, label: 'Confirmed' },
+                        { id: 1, label: 'Packed' },
+                        { id: 2, label: 'Dispatched' },
+                        { id: 3, label: 'Delivered' },
+                      ] as const
+                    ).map((tab) => (
+                      <button
+                        key={String(tab.id)}
+                        type="button"
+                        onClick={() => setFilterStep(tab.id)}
+                        className={`rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors cursor-pointer ${
+                          filterStep === tab.id
+                            ? 'bg-[#9E3E1F] text-white'
+                            : 'text-[#4F443C] hover:bg-white/60 hover:text-[#261E19]'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="relative w-full sm:w-[250px]">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#857A70]" />
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search order ID, name, city..."
+                      className="w-full rounded-lg border border-[#E3DBD0] bg-white py-2 pl-9 pr-3 text-[13px] focus:border-[#9E3E1F] focus:outline-none"
+                    />
+                  </div>
                 </div>
-              ) : (
-                filteredOrders.map((order) => (
-                  <AdminOrderRow key={order.orderId} order={order} />
-                ))
-              )}
-            </div>
+
+                <div className="mt-5 space-y-4">
+                  {loadingOrders ? (
+                    <div className="rounded-xl border border-[#E7DDD0] bg-white p-10 text-center text-[13.5px] text-[#6D6258]">
+                      Loading live orders from database...
+                    </div>
+                  ) : filteredOrders.length === 0 ? (
+                    <div className="rounded-xl border border-[#E7DDD0] bg-white p-10 text-center">
+                      <Package className="mx-auto h-7 w-7 text-[#9E3E1F]" />
+                      <p className="mt-3 font-serif text-[19px] font-medium text-[#261E19]">
+                        No orders found yet
+                      </p>
+                      <p className="mt-1 text-[13.5px] text-[#6D6258]">
+                        Every new order placed on your storefront will appear here in
+                        real time automatically.
+                      </p>
+                    </div>
+                  ) : (
+                    filteredOrders.map((order) => (
+                      <AdminOrderRow key={order.orderId} order={order} />
+                    ))
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="mt-5 space-y-6">
+                {/* Store-wide Launch Sale Control */}
+                <section className="rounded-xl border border-[#E7DDD0] bg-white p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#F0E9DF] pb-4">
+                    <div>
+                      <h3 className="font-serif text-[20px] font-medium text-[#261E19]">
+                        Store-Wide Launch Sale
+                      </h3>
+                      <p className="mt-0.5 text-[13px] text-[#6D6258]">
+                        Changes apply instantly to every visitor on your storefront.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setDraftSaleActive((prev) => !prev)}
+                      className={`rounded-lg border px-3.5 py-2 text-[12.5px] font-semibold transition-colors cursor-pointer ${
+                        draftSaleActive
+                          ? 'border-[#C8DEC6] bg-[#EFF6EE] text-[#2F5330] hover:bg-[#E2EFE0]'
+                          : 'border-[#E3DBD0] bg-[#FAF8F4] text-[#5B5047] hover:bg-[#F3ECE2]'
+                      }`}
+                    >
+                      {draftSaleActive ? 'Sale Active (On)' : 'Sale Paused (Off)'}
+                    </button>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div>
+                      <label
+                        htmlFor="admin-sale-discount"
+                        className="block text-[12px] font-medium text-[#5B5047]"
+                      >
+                        Discount Percentage (0–90%)
+                      </label>
+                      <input
+                        id="admin-sale-discount"
+                        type="number"
+                        min={0}
+                        max={90}
+                        value={draftDiscount}
+                        onChange={(e) => setDraftDiscount(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-[#DFD6CA] bg-[#FAF8F4] px-3 py-2 text-[13.5px] tabular-nums focus:border-[#9E3E1F] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="admin-sale-code"
+                        className="block text-[12px] font-medium text-[#5B5047]"
+                      >
+                        Promo Code Label
+                      </label>
+                      <input
+                        id="admin-sale-code"
+                        type="text"
+                        maxLength={32}
+                        value={draftPromoCode}
+                        onChange={(e) => setDraftPromoCode(e.target.value)}
+                        placeholder="LAUNCH50"
+                        className="mt-1 w-full rounded-lg border border-[#DFD6CA] bg-[#FAF8F4] px-3 py-2 font-mono text-[13.5px] uppercase focus:border-[#9E3E1F] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="admin-sale-end"
+                        className="block text-[12px] font-medium text-[#5B5047]"
+                      >
+                        Sale End Date
+                      </label>
+                      <input
+                        id="admin-sale-end"
+                        type="date"
+                        value={draftEndDate}
+                        onChange={(e) => setDraftEndDate(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-[#DFD6CA] bg-[#FAF8F4] px-3 py-2 text-[13.5px] focus:border-[#9E3E1F] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {saleError && (
+                    <p className="mt-3 text-[12px] font-medium text-[#9E3E1F]">
+                      {saleError}
+                    </p>
+                  )}
+
+                  <div className="mt-4 flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      disabled={savingSale}
+                      onClick={handleSaveSaleSettings}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#9E3E1F] px-5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#843218] disabled:opacity-60 cursor-pointer"
+                    >
+                      {saleSavedNotice ? (
+                        <>
+                          <Check className="h-4 w-4" />
+                          <span>Sale Settings Saved Live</span>
+                        </>
+                      ) : savingSale ? (
+                        <span>Saving...</span>
+                      ) : (
+                        <span>Save Sale Settings</span>
+                      )}
+                    </button>
+                  </div>
+                </section>
+
+                {/* Individual Products Price & Stock Editor */}
+                <div className="space-y-3">
+                  <div>
+                    <h3 className="font-serif text-[20px] font-medium text-[#261E19]">
+                      Product Prices &amp; Stock ({PRODUCTS.length} items)
+                    </h3>
+                    <p className="mt-0.5 text-[13px] text-[#6D6258]">
+                      Edit regular PKR prices (discounts apply automatically when sale
+                      is on) or mark any pouch Out of Stock.
+                    </p>
+                  </div>
+
+                  {PRODUCTS.map((product) => (
+                    <AdminProductRow
+                      key={product.id}
+                      product={product}
+                      override={productOverrides[product.id]}
+                      saleSettings={saleSettings}
+                      onSaved={handleProductOverrideSaved}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

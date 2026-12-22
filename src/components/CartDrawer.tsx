@@ -1,16 +1,13 @@
 import { useEffect } from 'react';
 import { MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { SHIPPING_REGIONS, WHATSAPP_NUMBER, formatMoney } from '../data/catalog';
-import {
-  LAUNCH_DISCOUNT_PERCENT,
-  LAUNCH_PROMO_CODE,
-  LAUNCH_SALE_ACTIVE,
-} from '../config/sale';
-import type { CartItem, CurrencyCode } from '../types';
+import { DEFAULT_STORE_SETTINGS } from '../config/sale';
+import type { CartItem, CurrencyCode, StoreSettings } from '../types';
 
 interface CartDrawerProps {
   open: boolean;
   items: CartItem[];
+  saleSettings?: StoreSettings;
   currency: CurrencyCode;
   selectedRegionId: string;
   onSelectRegion: (regionId: string) => void;
@@ -23,6 +20,7 @@ interface CartDrawerProps {
 export function CartDrawer({
   open,
   items,
+  saleSettings = DEFAULT_STORE_SETTINGS,
   currency,
   selectedRegionId,
   onSelectRegion,
@@ -235,11 +233,11 @@ export function CartDrawer({
             </div>
 
             <div className="space-y-1.5 border-t border-[#F0E9DF] pt-3 text-[13.5px]">
-              {LAUNCH_SALE_ACTIVE && (
+              {saleSettings.saleActive && saleSettings.discountPercent > 0 && (
                 <div className="flex justify-between text-[#9E3E1F]">
-                  <span>Launch Sale ({LAUNCH_PROMO_CODE})</span>
+                  <span>Launch Sale ({saleSettings.promoCode})</span>
                   <span className="font-semibold">
-                    {LAUNCH_DISCOUNT_PERCENT}% Off Applied
+                    {saleSettings.discountPercent}% Off Applied
                   </span>
                 </div>
               )}

@@ -1,0 +1,7 @@
+# Robots.txt for Anshaal Naturals
+# Replace https://yourdomain.com below with your real live website domain.
+
+User-agent: *
+Allow: /
+
+Sitemap: https://yourdomain.com/sitemap.xml

@@ -1,15 +1,13 @@
 import { useState } from 'react';
 import { Menu, ShoppingBag, User, X } from 'lucide-react';
 import { BrandMark } from './BrandMark';
-import {
-  LAUNCH_DISCOUNT_PERCENT,
-  LAUNCH_PROMO_CODE,
-  LAUNCH_SALE_ACTIVE,
-} from '../config/sale';
+import { DEFAULT_STORE_SETTINGS } from '../config/sale';
+import type { StoreSettings } from '../types';
 
 interface HeaderProps {
   bagCount: number;
   accountName?: string | null;
+  saleSettings?: StoreSettings;
   showAnnouncement: boolean;
   onDismissAnnouncement: () => void;
   onOpenBag: () => void;
@@ -24,6 +22,7 @@ interface HeaderProps {
 export function Header({
   bagCount,
   accountName,
+  saleSettings = DEFAULT_STORE_SETTINGS,
   showAnnouncement,
   onDismissAnnouncement,
   onOpenBag,
@@ -35,6 +34,7 @@ export function Header({
   onOpenTrackOrder,
 }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const saleVisible = saleSettings.saleActive && saleSettings.discountPercent > 0;
 
   return (
     <>
@@ -47,14 +47,14 @@ export function Header({
                 aria-hidden={dup === 1}
                 className="flex shrink-0 items-center gap-8 pr-8"
               >
-                {LAUNCH_SALE_ACTIVE ? (
+                {saleVisible ? (
                   <>
                     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                       <span className="font-semibold text-[#E4B97B]">
                         Grand Launch Sale:
                       </span>
                       <span>
-                        {LAUNCH_DISCOUNT_PERCENT}% Off Everything for Our 1st Month
+                        {saleSettings.discountPercent}% Off Everything for Our 1st Month
                       </span>
                     </span>
                     <span aria-hidden="true" className="text-[#E4B97B]">
@@ -63,7 +63,7 @@ export function Header({
                     <span className="whitespace-nowrap">
                       Promo Code:{' '}
                       <strong className="font-mono font-semibold text-[#E4B97B]">
-                        {LAUNCH_PROMO_CODE}
+                        {saleSettings.promoCode}
                       </strong>
                     </span>
                     <span aria-hidden="true" className="text-[#E4B97B]">
@@ -136,13 +136,13 @@ export function Header({
             >
               Shop
             </button>
-            {LAUNCH_SALE_ACTIVE && (
+            {saleVisible && (
               <button
                 type="button"
                 onClick={onNavigateSale}
                 className="shrink-0 whitespace-nowrap font-semibold text-[#9E3E1F] transition-colors hover:text-[#843218] cursor-pointer"
               >
-                {LAUNCH_DISCOUNT_PERCENT}% Off Sale
+                {saleSettings.discountPercent}% Off Sale
               </button>
             )}
             <button
@@ -217,7 +217,7 @@ export function Header({
               >
                 Shop
               </button>
-              {LAUNCH_SALE_ACTIVE && (
+              {saleVisible && (
                 <button
                   type="button"
                   onClick={() => {
@@ -226,7 +226,7 @@ export function Header({
                   }}
                   className="py-1.5 text-left font-semibold text-[#9E3E1F]"
                 >
-                  {LAUNCH_DISCOUNT_PERCENT}% Off Launch Sale
+                  {saleSettings.discountPercent}% Off Launch Sale
                 </button>
               )}
               <button

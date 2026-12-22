@@ -1,17 +1,21 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Check, Copy, Plus } from 'lucide-react';
-import { PRODUCTS, formatMoney } from '../data/catalog';
+import { formatMoney } from '../data/catalog';
 import {
+  DEFAULT_STORE_SETTINGS,
   FEATURED_SALE_PRODUCT_IDS,
-  LAUNCH_DISCOUNT_PERCENT,
-  LAUNCH_END_ISO,
-  LAUNCH_PROMO_CODE,
-  LAUNCH_SALE_ACTIVE,
-  getSalePricePkr,
+  computeSalePricePkr,
 } from '../config/sale';
-import type { CurrencyCode, Product, ProductVariant } from '../types';
+import type {
+  CurrencyCode,
+  Product,
+  ProductVariant,
+  StoreSettings,
+} from '../types';
 
 interface LaunchSaleSectionProps {
+  products: Product[];
+  saleSettings?: StoreSettings;
   currency: CurrencyCode;
   onAddToBag: (product: Product, variant: ProductVariant) => void;
   onViewDetails: (product: Product, variantIndex: number) => void;
@@ -25,8 +29,10 @@ interface Countdown {
   seconds: number;
 }
 
-function getCountdown(): Countdown {
-  const diff = Math.max(0, new Date(LAUNCH_END_ISO).getTime() - Date.now());
+function getCountdown(endIso: string): Countdown {
+  const endMs = new Date(endIso).getTime();
+  const safeEndMs = Number.isNaN(endMs) ? Date.now() : endMs;
+  const diff = Math.max(0, safeEndMs - Date.now());
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
   const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
   const minutes = Math.floor((diff / (1000 * 60)) % 60);
@@ -35,31 +41,36 @@ function getCountdown(): Countdown {
 }
 
 export function LaunchSaleSection({
+  products,
+  saleSettings = DEFAULT_STORE_SETTINGS,
   currency,
   onAddToBag,
   onViewDetails,
   onShopAll,
 }: LaunchSaleSectionProps) {
-  const [countdown, setCountdown] = useState<Countdown>(() => getCountdown());
+  const [countdown, setCountdown] = useState<Countdown>(() =>
+    getCountdown(saleSettings.saleEndIso)
+  );
   const [copied, setCopied] = useState(false);
   const [addedId, setAddedId] = useState<string | null>(null);
 
   useEffect(() => {
+    setCountdown(getCountdown(saleSettings.saleEndIso));
     const timer = window.setInterval(() => {
-      setCountdown(getCountdown());
+      setCountdown(getCountdown(saleSettings.saleEndIso));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [saleSettings.saleEndIso]);
 
-  if (!LAUNCH_SALE_ACTIVE) return null;
+  if (!saleSettings.saleActive || saleSettings.discountPercent <= 0) return null;
 
   const featuredProducts = FEATURED_SALE_PRODUCT_IDS.map((id) =>
-    PRODUCTS.find((p) => p.id === id)
+    products.find((p) => p.id === id)
   ).filter((p): p is Product => Boolean(p));
 
   const handleCopyCode = async () => {
     try {
-      await navigator.clipboard.writeText(LAUNCH_PROMO_CODE);
+      await navigator.clipboard.writeText(saleSettings.promoCode);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -69,10 +80,14 @@ export function LaunchSaleSection({
   };
 
   const handleQuickAdd = (product: Product) => {
+    if (product.inStock === false) return;
     const variant = product.variants[0];
     onAddToBag(product, variant);
     setAddedId(product.id);
-    window.setTimeout(() => setAddedId((cur) => (cur === product.id ? null : cur)), 1100);
+    window.setTimeout(
+      () => setAddedId((cur) => (cur === product.id ? null : cur)),
+      1100
+    );
   };
 
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -80,7 +95,7 @@ export function LaunchSaleSection({
   return (
     <section
       id="launch-sale"
-      aria-label="Grand Launch 50% Off Sale"
+      aria-label={`Grand Launch ${saleSettings.discountPercent}% Off Sale`}
       className="w-full bg-[#FAF8F4] py-10 md:py-14"
     >
       <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
@@ -92,12 +107,12 @@ export function LaunchSaleSection({
                 Grand Launch Celebration
               </p>
               <h2 className="mt-1 font-serif text-[clamp(1.85rem,3.4vw,2.65rem)] font-medium leading-[1.1] text-white [text-wrap:balance]">
-                {LAUNCH_DISCOUNT_PERCENT}% off everything for our 1st month.
+                {saleSettings.discountPercent}% off everything for our 1st month.
               </h2>
               <p className="mt-3 text-[14.5px] leading-[1.6] text-[#D8CEC2]">
                 To celebrate the launch of Anshaal Naturals, every spice pouch,
-                Himalayan pink salt pack, bath salt, and gift box is automatically half
-                price throughout our opening month.
+                Himalayan pink salt pack, bath salt, and gift box is automatically{' '}
+                {saleSettings.discountPercent}% off during our special launch offer.
               </p>
 
               <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -108,7 +123,7 @@ export function LaunchSaleSection({
                 >
                   <span className="text-[#C9BEB1]">Code:</span>
                   <span className="font-mono font-semibold tracking-wider text-[#E4B97B]">
-                    {LAUNCH_PROMO_CODE}
+                    {saleSettings.promoCode}
                   </span>
                   {copied ? (
                     <Check className="h-3.5 w-3.5 text-[#8DD18E]" />
@@ -122,7 +137,7 @@ export function LaunchSaleSection({
                   onClick={onShopAll}
                   className="inline-flex items-center gap-2 rounded-lg bg-[#9E3E1F] px-5 py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#843218] cursor-pointer"
                 >
-                  <span>Shop All {LAUNCH_DISCOUNT_PERCENT}% Off</span>
+                  <span>Shop All {saleSettings.discountPercent}% Off</span>
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
@@ -158,8 +173,9 @@ export function LaunchSaleSection({
           <div className="grid grid-cols-1 divide-y divide-white/10 md:grid-cols-3 md:divide-x md:divide-y-0">
             {featuredProducts.map((product) => {
               const variant = product.variants[0];
-              const salePrice = getSalePricePkr(variant.pricePkr);
+              const salePrice = computeSalePricePkr(variant.pricePkr, saleSettings);
               const isAdded = addedId === product.id;
+              const outOfStock = product.inStock === false;
 
               return (
                 <div
@@ -176,13 +192,17 @@ export function LaunchSaleSection({
                       src={product.image}
                       alt={product.name}
                       referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                      className={`h-full w-full object-cover transition-transform duration-300 hover:scale-105 ${
+                        outOfStock ? 'opacity-60 grayscale-[35%]' : ''
+                      }`}
                     />
                   </button>
 
                   <div className="min-w-0 flex-1">
                     <p className="text-[11.5px] font-medium text-[#E4B97B]">
-                      Save {LAUNCH_DISCOUNT_PERCENT}% · {variant.label}
+                      {outOfStock
+                        ? 'Out of Stock'
+                        : `Save ${saleSettings.discountPercent}% · ${variant.label}`}
                     </p>
                     <button
                       type="button"
@@ -204,14 +224,19 @@ export function LaunchSaleSection({
 
                       <button
                         type="button"
+                        disabled={outOfStock}
                         onClick={() => handleQuickAdd(product)}
-                        className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1.5 text-[12px] font-semibold text-white transition-colors cursor-pointer ${
-                          isAdded
-                            ? 'bg-[#3C623D]'
-                            : 'bg-[#9E3E1F] hover:bg-[#843218]'
+                        className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1.5 text-[12px] font-semibold text-white transition-colors ${
+                          outOfStock
+                            ? 'cursor-not-allowed bg-white/15 text-[#C9BEB1]'
+                            : isAdded
+                            ? 'cursor-pointer bg-[#3C623D]'
+                            : 'cursor-pointer bg-[#9E3E1F] hover:bg-[#843218]'
                         }`}
                       >
-                        {isAdded ? (
+                        {outOfStock ? (
+                          <span>Sold Out</span>
+                        ) : isAdded ? (
                           <>
                             <Check className="h-3 w-3" />
                             <span>Added</span>

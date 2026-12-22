@@ -5,22 +5,25 @@ import {
   WHATSAPP_NUMBER,
   formatMoney,
 } from '../data/catalog';
-import {
-  LAUNCH_DISCOUNT_PERCENT,
-  LAUNCH_PROMO_CODE,
-  LAUNCH_SALE_ACTIVE,
-} from '../config/sale';
+import { DEFAULT_STORE_SETTINGS } from '../config/sale';
 import {
   formatOrderItemsText,
   sendOrderEmailNotification,
 } from '../config/notifications';
 import { auth, createOrderInCloud } from '../lib/firebase';
-import type { CartItem, CurrencyCode, PaymentMethod, PlacedOrder } from '../types';
+import type {
+  CartItem,
+  CurrencyCode,
+  PaymentMethod,
+  PlacedOrder,
+  StoreSettings,
+} from '../types';
 import type { CustomerAccount } from './AccountModal';
 
 interface CheckoutModalProps {
   open: boolean;
   items: CartItem[];
+  saleSettings?: StoreSettings;
   currency: CurrencyCode;
   selectedRegionId: string;
   account: CustomerAccount | null;
@@ -60,6 +63,7 @@ const PAYMENT_OPTIONS: {
 export function CheckoutModal({
   open,
   items,
+  saleSettings = DEFAULT_STORE_SETTINGS,
   currency,
   selectedRegionId,
   account,
@@ -517,11 +521,11 @@ export function CheckoutModal({
                   </ul>
 
                   <div className="mt-4 space-y-1.5 border-t border-[#F0E9DF] pt-3.5 text-[13px]">
-                    {LAUNCH_SALE_ACTIVE && (
+                    {saleSettings.saleActive && saleSettings.discountPercent > 0 && (
                       <div className="flex justify-between text-[#9E3E1F]">
-                        <span>Launch Offer ({LAUNCH_PROMO_CODE})</span>
+                        <span>Launch Offer ({saleSettings.promoCode})</span>
                         <span className="font-semibold">
-                          {LAUNCH_DISCOUNT_PERCENT}% Off Applied
+                          {saleSettings.discountPercent}% Off Applied
                         </span>
                       </div>
                     )}

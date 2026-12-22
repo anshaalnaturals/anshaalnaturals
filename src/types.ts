@@ -25,6 +25,20 @@ export interface Product {
   purityNotes: string[];
   grindNote: string;
   variants: ProductVariant[];
+  inStock?: boolean;
+}
+
+export interface StoreSettings {
+  saleActive: boolean;
+  discountPercent: number;
+  promoCode: string;
+  saleEndIso: string;
+}
+
+export interface ProductOverride {
+  productId: string;
+  inStock: boolean;
+  variantPricesPkr: number[];
 }
 
 export interface CategoryShowcaseItem {

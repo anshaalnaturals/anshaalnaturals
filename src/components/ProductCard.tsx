@@ -1,11 +1,17 @@
 import { useState } from 'react';
 import { Check, Plus } from 'lucide-react';
 import { formatMoney } from '../data/catalog';
-import { LAUNCH_DISCOUNT_PERCENT, LAUNCH_SALE_ACTIVE, getSalePricePkr } from '../config/sale';
-import type { CurrencyCode, Product, ProductVariant } from '../types';
+import { DEFAULT_STORE_SETTINGS, computeSalePricePkr } from '../config/sale';
+import type {
+  CurrencyCode,
+  Product,
+  ProductVariant,
+  StoreSettings,
+} from '../types';
 
 interface ProductCardProps {
   product: Product;
+  saleSettings?: StoreSettings;
   currency: CurrencyCode;
   onAddToBag: (product: Product, variant: ProductVariant) => void;
   onViewDetails: (product: Product, selectedVariantIndex: number) => void;
@@ -13,6 +19,7 @@ interface ProductCardProps {
 
 export function ProductCard({
   product,
+  saleSettings = DEFAULT_STORE_SETTINGS,
   currency,
   onAddToBag,
   onViewDetails,
@@ -21,8 +28,11 @@ export function ProductCard({
   const [justAdded, setJustAdded] = useState(false);
 
   const selectedVariant = product.variants[selectedIdx] ?? product.variants[0];
+  const outOfStock = product.inStock === false;
+  const saleActive = saleSettings.saleActive && saleSettings.discountPercent > 0;
 
   const handleAdd = () => {
+    if (outOfStock) return;
     onAddToBag(product, selectedVariant);
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 1100);
@@ -40,7 +50,9 @@ export function ProductCard({
           src={product.image}
           alt={product.name}
           referrerPolicy="no-referrer"
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${
+            outOfStock ? 'opacity-65 grayscale-[30%]' : ''
+          }`}
         />
       </button>
 
@@ -55,16 +67,23 @@ export function ProductCard({
               <span>{product.tag}</span>
             </>
           )}
-          {LAUNCH_SALE_ACTIVE && (
+          {outOfStock ? (
+            <>
+              <span aria-hidden="true" className="mx-1.5 text-[#B4A799]">
+                ·
+              </span>
+              <span className="font-semibold text-[#7A3F1A]">Out of Stock</span>
+            </>
+          ) : saleActive ? (
             <>
               <span aria-hidden="true" className="mx-1.5 text-[#B4A799]">
                 ·
               </span>
               <span className="font-semibold text-[#9E3E1F]">
-                {LAUNCH_DISCOUNT_PERCENT}% Off
+                {saleSettings.discountPercent}% Off
               </span>
             </>
-          )}
+          ) : null}
         </p>
 
         <button
@@ -106,9 +125,12 @@ export function ProductCard({
             <div className="min-w-0">
               <div className="flex flex-wrap items-baseline gap-2">
                 <p className="text-[16px] font-semibold tabular-nums text-[#261E19]">
-                  {formatMoney(getSalePricePkr(selectedVariant.pricePkr), currency)}
+                  {formatMoney(
+                    computeSalePricePkr(selectedVariant.pricePkr, saleSettings),
+                    currency
+                  )}
                 </p>
-                {LAUNCH_SALE_ACTIVE && (
+                {saleActive && (
                   <p className="text-[12px] tabular-nums text-[#8B7F74] line-through">
                     {formatMoney(selectedVariant.pricePkr, currency)}
                   </p>
@@ -121,14 +143,19 @@ export function ProductCard({
 
             <button
               type="button"
+              disabled={outOfStock}
               onClick={handleAdd}
-              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-[13px] font-semibold text-white transition-colors cursor-pointer ${
-                justAdded
-                  ? 'bg-[#3C623D] hover:bg-[#315132]'
-                  : 'bg-[#9E3E1F] hover:bg-[#843218]'
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-[13px] font-semibold text-white transition-colors ${
+                outOfStock
+                  ? 'cursor-not-allowed bg-[#D6CCC0] text-[#5B5047]'
+                  : justAdded
+                  ? 'cursor-pointer bg-[#3C623D] hover:bg-[#315132]'
+                  : 'cursor-pointer bg-[#9E3E1F] hover:bg-[#843218]'
               }`}
             >
-              {justAdded ? (
+              {outOfStock ? (
+                <span>Out of Stock</span>
+              ) : justAdded ? (
                 <>
                   <Check className="h-3.5 w-3.5" />
                   <span>Added</span>

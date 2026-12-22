@@ -137,6 +137,45 @@ service cloud.firestore {
     }
 
     // ------------------------------------------------------------------
+    // Validation Blueprint: Store Settings (/storeSettings/main)
+    // ------------------------------------------------------------------
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll([
+        'saleActive', 'discountPercent', 'promoCode', 'saleEndIso', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'saleActive', 'discountPercent', 'promoCode', 'saleEndIso', 'updatedAt'
+      ])
+      && data.saleActive is bool
+      && data.discountPercent is int && data.discountPercent >= 0 && data.discountPercent <= 90
+      && data.promoCode is string && data.promoCode.size() >= 1 && data.promoCode.size() <= 32
+      && data.saleEndIso is string && data.saleEndIso.size() >= 1 && data.saleEndIso.size() <= 64
+      && data.updatedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // Validation Blueprint: Product Override (/productOverrides/{productId})
+    // ------------------------------------------------------------------
+    function isValidProductOverride(data, productId) {
+      return data.keys().hasAll([
+        'productId', 'inStock', 'variantPricesPkr', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'productId', 'inStock', 'variantPricesPkr', 'updatedAt'
+      ])
+      && isValidId(productId)
+      && data.productId == productId
+      && data.inStock is bool
+      && data.variantPricesPkr is list
+      && data.variantPricesPkr.size() >= 1
+      && data.variantPricesPkr.size() <= 10
+      && data.variantPricesPkr[0] is number
+      && data.variantPricesPkr[0] >= 0
+      && data.variantPricesPkr[0] <= 10000000
+      && data.updatedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
     // Collection Rules: /orders/{orderId} (PRIVATE PII)
     // ------------------------------------------------------------------
     match /orders/{orderId} {
@@ -219,6 +258,32 @@ service cloud.firestore {
       allow create: if isAdmin() && isValidAdmin(incoming(), uid) && incoming().addedAt == request.time;
       allow update: if false;
       allow delete: if isBootstrappedAdmin() && isValidId(uid);
+    }
+
+    // ------------------------------------------------------------------
+    // Collection Rules: /storeSettings/{docId} (PUBLIC STORE CONFIG)
+    // ------------------------------------------------------------------
+    match /storeSettings/{docId} {
+      allow get: if docId == 'main';
+      allow list: if false;
+      allow create, update: if docId == 'main'
+        && isAdmin()
+        && isValidStoreSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Collection Rules: /productOverrides/{productId} (PUBLIC PRICE/STOCK)
+    // ------------------------------------------------------------------
+    match /productOverrides/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if existing().updatedAt is timestamp;
+      allow create, update: if isValidId(productId)
+        && isAdmin()
+        && isValidProductOverride(incoming(), productId)
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(productId) && isAdmin();
     }
   }
 }

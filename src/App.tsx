@@ -18,15 +18,18 @@ import { TrackOrderModal } from './components/TrackOrderModal';
 import { AdSenseSlot } from './components/AdSenseSlot';
 import { AD_SLOTS } from './config/adsense';
 import { LaunchSaleSection } from './components/LaunchSaleSection';
-import { getSalePricePkr } from './config/sale';
+import { DEFAULT_STORE_SETTINGS, computeSalePricePkr } from './config/sale';
 import { CustomerReviewsSection } from './components/CustomerReviewsSection';
 import { RecentOrdersSection } from './components/RecentOrdersSection';
 import { InfoModal, type InfoPageId } from './components/InfoModal';
 import { AccountModal, type CustomerAccount } from './components/AccountModal';
 import { AdminPanelModal } from './components/AdminPanelModal';
+import { WhatsAppFloat } from './components/WhatsAppFloat';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import {
+  fetchProductOverrides,
   fetchRecentPublicTracking,
+  fetchStoreSettings,
   type PublicOrderTracking,
 } from './lib/firebase';
 import type {
@@ -36,7 +39,9 @@ import type {
   PlacedOrder,
   Product,
   ProductCategory,
+  ProductOverride,
   ProductVariant,
+  StoreSettings,
 } from './types';
 
 const CART_STORAGE_KEY = 'anshaal_cart_v1';
@@ -83,6 +88,12 @@ export default function App() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [liveTracking, setLiveTracking] = useState<PublicOrderTracking[]>([]);
+  const [saleSettings, setSaleSettings] = useState<StoreSettings>(
+    DEFAULT_STORE_SETTINGS
+  );
+  const [productOverrides, setProductOverrides] = useState<
+    Record<string, ProductOverride>
+  >({});
   const [account, setAccount] = useState<CustomerAccount | null>(() => {
     try {
       const saved = localStorage.getItem(ACCOUNT_STORAGE_KEY);
@@ -121,6 +132,30 @@ export default function App() {
   }, [account]);
 
   useEffect(() => {
+    // Dynamic canonical URL and OpenGraph URL for SEO across custom domain or previews
+    try {
+      const url = `${window.location.origin}${window.location.pathname}`;
+      let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+      if (!canonical) {
+        canonical = document.createElement('link');
+        canonical.rel = 'canonical';
+        document.head.appendChild(canonical);
+      }
+      canonical.href = url;
+
+      let ogUrl = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
+      if (!ogUrl) {
+        ogUrl = document.createElement('meta');
+        ogUrl.setAttribute('property', 'og:url');
+        document.head.appendChild(ogUrl);
+      }
+      ogUrl.content = url;
+    } catch {
+      // Ignore DOM edge cases
+    }
+  }, []);
+
+  useEffect(() => {
     let active = true;
     fetchRecentPublicTracking(6)
       .then((rows) => {
@@ -128,6 +163,20 @@ export default function App() {
       })
       .catch(() => {
         // Keep local orders gracefully if offline
+      });
+    fetchStoreSettings()
+      .then((settings) => {
+        if (active && settings) setSaleSettings(settings);
+      })
+      .catch(() => {
+        // Keep default sale settings gracefully
+      });
+    fetchProductOverrides()
+      .then((overrides) => {
+        if (active) setProductOverrides(overrides);
+      })
+      .catch(() => {
+        // Keep base catalog prices/stock gracefully
       });
     return () => {
       active = false;
@@ -183,9 +232,25 @@ export default function App() {
     );
   }, [orders, liveTracking]);
 
+  const effectiveProducts = useMemo<Product[]>(() => {
+    return PRODUCTS.map((product) => {
+      const override = productOverrides[product.id];
+      if (!override) return product;
+      const mergedVariants = product.variants.map((variant, idx) => ({
+        ...variant,
+        pricePkr: override.variantPricesPkr[idx] ?? variant.pricePkr,
+      }));
+      return {
+        ...product,
+        inStock: override.inStock,
+        variants: mergedVariants,
+      };
+    });
+  }, [productOverrides]);
+
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return PRODUCTS.filter((product) => {
+    return effectiveProducts.filter((product) => {
       const matchesCategory =
         activeCategory === 'All Products' || product.category === activeCategory;
       if (!matchesCategory) return false;
@@ -198,7 +263,7 @@ export default function App() {
         (product.tag?.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [activeCategory, searchQuery]);
+  }, [effectiveProducts, activeCategory, searchQuery]);
 
   const bagCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -218,7 +283,8 @@ export default function App() {
   };
 
   const handleAddToBag = (product: Product, variant: ProductVariant, qty = 1) => {
-    const unitPricePkr = getSalePricePkr(variant.pricePkr);
+    if (product.inStock === false) return;
+    const unitPricePkr = computeSalePricePkr(variant.pricePkr, saleSettings);
     setCart((prev) => {
       const idx = prev.findIndex(
         (i) => i.productId === product.id && i.variantLabel === variant.label
@@ -316,6 +382,7 @@ export default function App() {
       <Header
         bagCount={bagCount}
         accountName={account?.name ?? null}
+        saleSettings={saleSettings}
         showAnnouncement={showAnnouncement}
         onDismissAnnouncement={() => setShowAnnouncement(false)}
         onOpenBag={() => setBagOpen(true)}
@@ -335,6 +402,8 @@ export default function App() {
         />
 
         <LaunchSaleSection
+          products={effectiveProducts}
+          saleSettings={saleSettings}
           currency={currency}
           onAddToBag={(p, v) => handleAddToBag(p, v, 1)}
           onViewDetails={(p, idx) =>
@@ -432,6 +501,7 @@ export default function App() {
                 <ProductCard
                   key={product.id}
                   product={product}
+                  saleSettings={saleSettings}
                   currency={currency}
                   onAddToBag={(p, v) => handleAddToBag(p, v, 1)}
                   onViewDetails={(p, idx) =>
@@ -498,6 +568,7 @@ export default function App() {
       <ProductModal
         product={detailModal?.product ?? null}
         initialVariantIndex={detailModal?.variantIndex ?? 0}
+        saleSettings={saleSettings}
         currency={currency}
         onClose={() => setDetailModal(null)}
         onAddToBag={handleAddToBag}
@@ -506,6 +577,7 @@ export default function App() {
       <CartDrawer
         open={bagOpen}
         items={cart}
+        saleSettings={saleSettings}
         currency={currency}
         selectedRegionId={selectedRegionId}
         onSelectRegion={setSelectedRegionId}
@@ -521,6 +593,7 @@ export default function App() {
       <CheckoutModal
         open={checkoutOpen}
         items={cart}
+        saleSettings={saleSettings}
         currency={currency}
         selectedRegionId={selectedRegionId}
         account={account}
@@ -551,6 +624,10 @@ export default function App() {
 
       <AdminPanelModal
         open={adminOpen}
+        saleSettings={saleSettings}
+        productOverrides={productOverrides}
+        onStoreSettingsChange={(next) => setSaleSettings(next)}
+        onProductOverridesChange={(next) => setProductOverrides(next)}
         onClose={() => setAdminOpen(false)}
       />
 
@@ -558,6 +635,8 @@ export default function App() {
         page={activeInfoPage}
         onClose={() => setActiveInfoPage(null)}
       />
+
+      <WhatsAppFloat />
       </div>
     </ErrorBoundary>
   );
