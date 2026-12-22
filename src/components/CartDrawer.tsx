@@ -150,7 +150,7 @@ export function CartDrawer({
                     src={item.image}
                     alt={item.name}
                     referrerPolicy="no-referrer"
-                    className="h-20 w-20 shrink-0 rounded-lg bg-[#EAE7E2] object-cover"
+                    className="h-24 w-[72px] shrink-0 rounded-lg bg-[#1A1614] object-cover"
                   />
                   <div className="flex min-w-0 flex-1 flex-col">
                     <div className="flex items-start justify-between gap-2">

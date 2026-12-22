@@ -128,7 +128,7 @@ export function Hero({ onShopAll, onShopPinkSalt, onSelectShowcase }: HeroProps)
                 onClick={() => onSelectShowcase(item)}
                 className="group flex flex-col overflow-hidden rounded-xl border border-[#E7E0D6] bg-white text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D4C7B7] hover:shadow-[0_10px_28px_-14px_rgba(38,30,25,0.22)] cursor-pointer"
               >
-                <div className="aspect-[4/3] w-full overflow-hidden bg-[#EAE7E2]">
+                <div className="aspect-[4/5] w-full overflow-hidden bg-[#1A1614]">
                   <img
                     src={item.image}
                     alt={item.title}

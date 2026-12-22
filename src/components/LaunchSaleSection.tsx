@@ -185,7 +185,7 @@ export function LaunchSaleSection({
                   <button
                     type="button"
                     onClick={() => onViewDetails(product, 0)}
-                    className="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-[#EAE7E2] cursor-pointer"
+                    className="h-24 w-[72px] shrink-0 overflow-hidden rounded-lg bg-[#1A1614] cursor-pointer"
                     aria-label={`View ${product.name}`}
                   >
                     <img

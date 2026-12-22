@@ -70,12 +70,12 @@ export function ProductModal({
           <X className="h-4 w-4" />
         </button>
 
-        <div className="bg-[#EAE7E2] md:col-span-5">
+        <div className="aspect-[3/4] bg-[#1A1614] md:col-span-5 md:aspect-auto">
           <img
             src={product.image}
             alt={product.name}
             referrerPolicy="no-referrer"
-            className="h-full min-h-[260px] w-full object-cover"
+            className="h-full w-full object-cover"
           />
         </div>
 

@@ -448,7 +448,7 @@ function AdminProductRow({
           src={product.image}
           alt={product.name}
           referrerPolicy="no-referrer"
-          className="h-16 w-16 shrink-0 rounded-lg bg-[#EAE7E2] object-cover"
+          className="h-20 w-[60px] shrink-0 rounded-lg bg-[#1A1614] object-cover"
         />
 
         <div className="min-w-0 flex-1">

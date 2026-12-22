@@ -43,7 +43,7 @@ export function ProductCard({
       <button
         type="button"
         onClick={() => onViewDetails(product, selectedIdx)}
-        className="relative aspect-[4/3] w-full overflow-hidden bg-[#EAE7E2] text-left cursor-pointer"
+        className="relative aspect-[4/5] w-full overflow-hidden bg-[#1A1614] text-left cursor-pointer"
         aria-label={`View details for ${product.name}`}
       >
         <img
