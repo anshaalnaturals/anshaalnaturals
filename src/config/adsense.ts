@@ -9,7 +9,7 @@
  * To hide the dashed preview boxes before approval, set SHOW_PLACEHOLDERS to false.
  */
 
-export const ADSENSE_CLIENT_ID = '';
+export const ADSENSE_CLIENT_ID = 'ca-pub-9965665713083293';
 export const SHOW_PLACEHOLDERS = true;
 
 export interface AdSlotConfig {
