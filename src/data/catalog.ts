@@ -338,9 +338,9 @@ export const SHIPPING_REGIONS: ShippingRegion[] = [
     ratePkr: 250,
     rateNote: 'Free on orders over PKR 1,000',
     freeThresholdPkr: FREE_PK_SHIPPING_THRESHOLD,
-    acceptedPayments: 'COD · Bank Transfer · PAYFAST',
+    acceptedPayments: 'COD · Bank Transfer / Raast',
     paymentNote:
-      'Cash on Delivery (COD), Bank Transfer, and PAYFAST (Pay via Debit/Credit/Wallet/Bank Account · Visa, Mastercard, UnionPay) accepted.',
+      'Cash on Delivery (COD) and direct Bank Transfer / IBAN / Raast accepted.',
   },
   {
     id: 'middle-east',
@@ -434,7 +434,7 @@ export const TESTIMONIALS: (Testimonial & { rating: number; dateLabel: string })
     rating: 5,
     dateLabel: 'December 2026',
     quote:
-      '“The matte pouches keep the pink salt and spices super fresh, and the Himalayan pink bath salt feels genuinely spa-grade. Ordering with PAYFAST took two minutes and reached Islamabad in 48 hours.”',
+      '“The matte pouches keep the pink salt and spices super fresh, and the Himalayan pink bath salt feels genuinely spa-grade. Ordering with Bank Transfer / Raast took two minutes and reached Islamabad in 48 hours.”',
     author: 'Bilal Siddiqui',
     location: 'Islamabad, Pakistan',
     productNote: 'Pink Salt & Mineral Bath Salt',
@@ -493,7 +493,7 @@ export const SAMPLE_ORDERS: PlacedOrder[] = [
     postalCode: '44000',
     regionId: 'pakistan',
     regionName: 'Pakistan (Nationwide)',
-    paymentMethod: 'payfast',
+    paymentMethod: 'bank',
     currency: 'PKR',
     subtotalPkr: 3890,
     shippingPkr: 0,
@@ -564,7 +564,7 @@ export const SAMPLE_ORDERS: PlacedOrder[] = [
     postalCode: 'M20 2RN',
     regionId: 'uk-europe',
     regionName: 'United Kingdom & Europe',
-    paymentMethod: 'payfast',
+    paymentMethod: 'bank',
     currency: 'GBP',
     subtotalPkr: 1895,
     shippingPkr: 4400,

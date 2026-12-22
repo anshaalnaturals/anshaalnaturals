@@ -82,10 +82,7 @@ export interface CartItem {
   quantity: number;
 }
 
-export type PaymentMethod =
-  | 'cod'
-  | 'bank'
-  | 'payfast';
+export type PaymentMethod = 'cod' | 'bank';
 
 export interface PlacedOrder {
   orderId: string;

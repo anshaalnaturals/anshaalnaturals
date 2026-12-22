@@ -129,7 +129,7 @@ export function InfoModal({ page, onClose }: InfoModalProps) {
               </h3>
               <p>
                 Approved refunds are issued within <strong>3–5 business days</strong>{' '}
-                via your original payment method—Bank Transfer, PAYFAST, or store
+                via your original payment method—Bank Transfer / Raast, or store
                 credit/free replacement shipment.
               </p>
             </>
@@ -167,8 +167,7 @@ export function InfoModal({ page, onClose }: InfoModalProps) {
               <p>
                 We use local browser storage to remember your shopping bag and selected
                 currency. Third-party services such as courier partners (TCS, Leopards,
-                DHL), payment gateways (PAYFAST),
-                and advertising providers (Google AdSense) operate under their own
+                DHL) and advertising providers (Google AdSense) operate under their own
                 privacy policies.
               </p>
             </>
@@ -203,9 +202,8 @@ export function InfoModal({ page, onClose }: InfoModalProps) {
                 3. Payments &amp; Product Authenticity
               </h3>
               <p>
-                We accept Cash on Delivery (COD, Pakistan only), direct Bank Transfer /
-                IBAN, and PAYFAST (Pay via Debit/Credit/Wallet/Bank Account · Visa,
-                Mastercard, UnionPay). All products are natural agricultural goods, so
+                We accept Cash on Delivery (COD, Pakistan only) and direct Bank Transfer
+                / IBAN / Raast. All products are natural agricultural goods, so
                 slight seasonal variations in color or aroma reflect genuine purity
                 without dyes.
               </p>

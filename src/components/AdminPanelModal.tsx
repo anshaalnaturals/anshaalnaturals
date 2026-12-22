@@ -64,10 +64,10 @@ const STATUS_STEPS = [
   'Delivered',
 ] as const;
 
-const PAYMENT_LABELS: Record<PlacedOrder['paymentMethod'], string> = {
+const PAYMENT_LABELS: Record<string, string> = {
   cod: 'Cash on Delivery (COD)',
-  bank: 'Bank Transfer / IBAN',
-  payfast: 'PAYFAST',
+  bank: 'Bank Transfer / IBAN / Raast',
+  payfast: 'Bank Transfer (Legacy)',
 };
 
 function cleanWhatsAppPhone(phone: string): string {
@@ -174,7 +174,7 @@ function AdminOrderRow({ order }: AdminOrderRowProps) {
             {formatMoney(order.totalPkr, order.currency)}
           </p>
           <p className="mt-0.5 text-[12px] text-[#7A6F65]">
-            {PAYMENT_LABELS[order.paymentMethod]}
+            {PAYMENT_LABELS[order.paymentMethod] ?? order.paymentMethod}
           </p>
         </div>
       </div>

@@ -75,11 +75,7 @@ export function Hero({ onShopAll, onShopPinkSalt, onSelectShowcase }: HeroProps)
               <span aria-hidden="true" className="text-[#E4B97B]/80">
                 ·
               </span>
-              <span>Bank Transfer</span>
-              <span aria-hidden="true" className="text-[#E4B97B]/80">
-                ·
-              </span>
-              <span>PAYFAST (Visa · Mastercard · UnionPay)</span>
+              <span>Bank Transfer / IBAN / Raast</span>
             </div>
           </div>
         </div>

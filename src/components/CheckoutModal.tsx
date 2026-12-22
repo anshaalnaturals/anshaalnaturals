@@ -49,14 +49,8 @@ const PAYMENT_OPTIONS: {
   },
   {
     id: 'bank',
-    label: 'Bank Transfer / IBAN',
-    detail: 'Direct local transfer or international IBAN wire after confirmation.',
-  },
-  {
-    id: 'payfast',
-    label: 'PAYFAST (Pay via Debit/Credit/Wallet/Bank Account)',
-    detail: 'Instant secure checkout with cards, mobile wallets, or direct bank account.',
-    badges: ['Visa', 'Mastercard', 'UnionPay'],
+    label: 'Bank Transfer / IBAN / Raast',
+    detail: 'Direct local transfer, Raast, or international IBAN wire after confirmation.',
   },
 ];
 

@@ -166,8 +166,7 @@ export function Footer({
             </h3>
             <ul className="mt-4 space-y-2.5 text-[13.5px] text-[#CEC3B6]">
               <li>Cash on Delivery (COD — Across Pakistan)</li>
-              <li>Direct Bank Transfer &amp; IBAN Wire</li>
-              <li>PAYFAST (Pay via Debit/Credit/Wallet/Bank Account · Visa, Master, UnionPay)</li>
+              <li>Direct Bank Transfer, IBAN Wire &amp; Raast</li>
               <li>
                 <button
                   type="button"
