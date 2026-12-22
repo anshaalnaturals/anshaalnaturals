@@ -1,0 +1,6 @@
+{
+  "name": "Anshaal Naturals",
+  "description": "Pure homemade stone-ground spices, Khewra Himalayan pink salt, and mineral bath salt packed fresh in aroma-lock pouches and delivered across Pakistan and worldwide.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
