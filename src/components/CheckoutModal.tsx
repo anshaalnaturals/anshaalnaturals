@@ -10,6 +10,10 @@ import {
   LAUNCH_PROMO_CODE,
   LAUNCH_SALE_ACTIVE,
 } from '../config/sale';
+import {
+  formatOrderItemsText,
+  sendOrderEmailNotification,
+} from '../config/notifications';
 import type { CartItem, CurrencyCode, PaymentMethod, PlacedOrder } from '../types';
 import type { CustomerAccount } from './AccountModal';
 
@@ -138,8 +142,11 @@ export function CheckoutModal({
       courier: region.courier,
       trackingCode: `${region.id === 'pakistan' ? 'TCS' : 'DHL'}-${trackingSuffix}`,
     };
+    const paymentLabel =
+      PAYMENT_OPTIONS.find((p) => p.id === paymentMethod)?.label ?? paymentMethod;
     onPlaceOrder(newOrder);
     setConfirmedOrder(newOrder);
+    void sendOrderEmailNotification(newOrder, paymentLabel);
   };
 
   return (
@@ -216,10 +223,10 @@ export function CheckoutModal({
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <a
                 href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-                  `Assalam-o-Alaikum, I just placed order ${confirmedOrder.orderId} on Anshaal Naturals.\nName: ${confirmedOrder.customerName}\nPhone: ${confirmedOrder.phone}\nDestination: ${confirmedOrder.city}, ${confirmedOrder.regionName}\nPayment: ${
+                  `Assalam-o-Alaikum, I just placed order ${confirmedOrder.orderId} on Anshaal Naturals.\nName: ${confirmedOrder.customerName}\nPhone: ${confirmedOrder.phone}\nEmail: ${confirmedOrder.email}\nAddress: ${confirmedOrder.address}, ${confirmedOrder.city}, ${confirmedOrder.regionName}\nPayment: ${
                     PAYMENT_OPTIONS.find((p) => p.id === confirmedOrder.paymentMethod)
                       ?.label ?? confirmedOrder.paymentMethod
-                  }\nTotal: ${formatMoney(
+                  }\n\nItems:\n${formatOrderItemsText(confirmedOrder)}\n\nTotal: ${formatMoney(
                     confirmedOrder.totalPkr,
                     confirmedOrder.currency
                   )}\nPlease confirm my order.`

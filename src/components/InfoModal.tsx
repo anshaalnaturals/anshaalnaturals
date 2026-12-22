@@ -5,6 +5,7 @@ import {
   WHATSAPP_DISPLAY,
   WHATSAPP_NUMBER,
 } from '../data/catalog';
+import { sendContactEmailNotification } from '../config/notifications';
 
 export type InfoPageId = 'refunds' | 'privacy' | 'terms' | 'about' | 'contact';
 
@@ -46,7 +47,15 @@ export function InfoModal({ page, onClose }: InfoModalProps) {
 
   const handleContactSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || !message.trim()) return;
+    const cleanedName = name.trim();
+    const cleanedEmail = email.trim();
+    const cleanedMessage = message.trim();
+    if (!cleanedName || !cleanedEmail || !cleanedMessage) return;
+    void sendContactEmailNotification({
+      name: cleanedName,
+      email: cleanedEmail,
+      message: cleanedMessage,
+    });
     setSent(true);
     setName('');
     setEmail('');
