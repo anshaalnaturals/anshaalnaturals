@@ -76,12 +76,14 @@ export function CheckoutModal({
   const [address, setAddress] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cod');
   const [phoneError, setPhoneError] = useState('');
+  const [emailError, setEmailError] = useState('');
   const [confirmedOrder, setConfirmedOrder] = useState<PlacedOrder | null>(null);
 
   useEffect(() => {
     if (!open) {
       setConfirmedOrder(null);
       setPhoneError('');
+      setEmailError('');
       return;
     }
     if (account) {
@@ -146,7 +148,12 @@ export function CheckoutModal({
       PAYMENT_OPTIONS.find((p) => p.id === paymentMethod)?.label ?? paymentMethod;
     onPlaceOrder(newOrder);
     setConfirmedOrder(newOrder);
-    void sendOrderEmailNotification(newOrder, paymentLabel);
+    setEmailError('');
+    void sendOrderEmailNotification(newOrder, paymentLabel).then((result) => {
+      if (!result.ok) {
+        setEmailError(result.error || 'Could not send email alert.');
+      }
+    });
   };
 
   return (
@@ -219,6 +226,14 @@ export function CheckoutModal({
                 </p>
               </div>
             </div>
+
+            {emailError && (
+              <p className="mx-auto mt-4 max-w-[480px] rounded-lg border border-[#EAD5C2] bg-[#FCF3EA] px-4 py-2.5 text-[12.5px] text-[#7A3F1A]">
+                Your order is saved here, but the automatic email alert could not be
+                sent ({emailError}). Please click <strong>Confirm on WhatsApp</strong>{' '}
+                below so we receive your order immediately.
+              </p>
+            )}
 
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <a

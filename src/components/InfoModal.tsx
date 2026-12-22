@@ -27,9 +27,11 @@ export function InfoModal({ page, onClose }: InfoModalProps) {
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [sent, setSent] = useState(false);
+  const [sendError, setSendError] = useState('');
 
   useEffect(() => {
     setSent(false);
+    setSendError('');
   }, [page]);
 
   useEffect(() => {
@@ -51,10 +53,15 @@ export function InfoModal({ page, onClose }: InfoModalProps) {
     const cleanedEmail = email.trim();
     const cleanedMessage = message.trim();
     if (!cleanedName || !cleanedEmail || !cleanedMessage) return;
+    setSendError('');
     void sendContactEmailNotification({
       name: cleanedName,
       email: cleanedEmail,
       message: cleanedMessage,
+    }).then((result) => {
+      if (!result.ok) {
+        setSendError(result.error || 'Could not send email alert.');
+      }
     });
     setSent(true);
     setName('');
@@ -280,13 +287,21 @@ export function InfoModal({ page, onClose }: InfoModalProps) {
               </div>
 
               {sent ? (
-                <div className="flex items-center gap-2.5 rounded-xl border border-[#C8DEC6] bg-[#EFF6EE] p-4 text-[14px] font-medium text-[#2F5330]">
-                  <CheckCircle2 className="h-5 w-5 shrink-0" />
-                  <span>
-                    Message received! For fastest replies on orders, you can also chat
-                    with us on WhatsApp at {WHATSAPP_DISPLAY}.
-                  </span>
-                </div>
+                sendError ? (
+                  <div className="rounded-xl border border-[#EAD5C2] bg-[#FCF3EA] p-4 text-[13.5px] text-[#7A3F1A]">
+                    Your message could not be emailed automatically ({sendError}). Please
+                    reach us directly on WhatsApp at <strong>{WHATSAPP_DISPLAY}</strong>{' '}
+                    or email <strong>{SUPPORT_EMAIL}</strong>.
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2.5 rounded-xl border border-[#C8DEC6] bg-[#EFF6EE] p-4 text-[14px] font-medium text-[#2F5330]">
+                    <CheckCircle2 className="h-5 w-5 shrink-0" />
+                    <span>
+                      Message received! For fastest replies on orders, you can also chat
+                      with us on WhatsApp at {WHATSAPP_DISPLAY}.
+                    </span>
+                  </div>
+                )
               ) : (
                 <form
                   onSubmit={handleContactSubmit}
