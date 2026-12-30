@@ -1,14 +1,14 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type MouseEvent } from 'react';
 import { ArrowUpRight, Check, MessageCircle } from 'lucide-react';
 import { SUPPORT_EMAIL, WHATSAPP_DISPLAY, WHATSAPP_NUMBER } from '../data/catalog';
 import { MARKETPLACE_LINKS } from '../config/marketplaces';
+import { INFO_PAGE_LIST } from '../data/policies';
 import type { ProductCategory } from '../types';
-import type { InfoPageId } from './InfoModal';
 
 interface FooterProps {
   onSelectCategory: (category: ProductCategory) => void;
   onOpenTrackOrder: () => void;
-  onOpenInfoPage: (page: InfoPageId) => void;
+  onNavigate: (path: string) => void;
 }
 
 const NEWSLETTER_KEY = 'anshaal_newsletter_emails';
@@ -16,8 +16,13 @@ const NEWSLETTER_KEY = 'anshaal_newsletter_emails';
 export function Footer({
   onSelectCategory,
   onOpenTrackOrder,
-  onOpenInfoPage,
+  onNavigate,
 }: FooterProps) {
+  const handleLinkClick = (e: MouseEvent<HTMLAnchorElement>, path: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    onNavigate(path);
+  };
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
@@ -238,25 +243,24 @@ export function Footer({
           </p>
         </div>
 
-        {/* Policy & Company Links */}
+        {/* Policy, Journal & Company Links (Real Crawlable URLs) */}
         <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-white/10 pt-5 text-[12.5px] text-[#CEC3B6]">
-          {(
-            [
-              { id: 'refunds', label: 'Refund and Returns Policy' },
-              { id: 'privacy', label: 'Privacy Policy' },
-              { id: 'terms', label: 'Terms & Conditions' },
-              { id: 'about', label: 'About us' },
-              { id: 'contact', label: 'Contact us' },
-            ] as const
-          ).map((link) => (
-            <button
+          <a
+            href="/guides"
+            onClick={(e) => handleLinkClick(e, '/guides')}
+            className="transition-colors hover:text-[#E4B97B]"
+          >
+            Kitchen Guides
+          </a>
+          {INFO_PAGE_LIST.map((link) => (
+            <a
               key={link.id}
-              type="button"
-              onClick={() => onOpenInfoPage(link.id)}
-              className="transition-colors hover:text-[#E4B97B] cursor-pointer"
+              href={link.path}
+              onClick={(e) => handleLinkClick(e, link.path)}
+              className="transition-colors hover:text-[#E4B97B]"
             >
               {link.label}
-            </button>
+            </a>
           ))}
         </div>
       </div>

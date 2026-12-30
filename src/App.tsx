@@ -21,11 +21,16 @@ import { LaunchSaleSection } from './components/LaunchSaleSection';
 import { DEFAULT_STORE_SETTINGS, computeSalePricePkr } from './config/sale';
 import { CustomerReviewsSection } from './components/CustomerReviewsSection';
 import { RecentOrdersSection } from './components/RecentOrdersSection';
-import { InfoModal, type InfoPageId } from './components/InfoModal';
+import { GuidesSection } from './components/GuidesSection';
+import { GuideIndexPage } from './components/GuideIndexPage';
+import { GuideArticlePage } from './components/GuideArticlePage';
+import { InfoPageView } from './components/InfoPageView';
 import { AccountModal, type CustomerAccount } from './components/AccountModal';
 import { AdminPanelModal } from './components/AdminPanelModal';
 import { WhatsAppFloat } from './components/WhatsAppFloat';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { getGuideBySlug } from './data/guides';
+import { getInfoPageByPath } from './data/policies';
 import {
   fetchProductOverrides,
   fetchRecentPublicTracking,
@@ -48,7 +53,22 @@ const CART_STORAGE_KEY = 'anshaal_cart_v1';
 const ORDERS_STORAGE_KEY = 'anshaal_orders_v1';
 const ACCOUNT_STORAGE_KEY = 'anshaal_account_v1';
 
+const SITE_ORIGIN = 'https://anshaalnaturals.com';
+const HOME_SEO = {
+  title: 'Anshaal Naturals — Pure Homemade Spices & Himalayan Pink Salt',
+  description:
+    'Pure homemade stone-ground spices, Khewra Himalayan pink salt, and mineral bath salt packed fresh in aroma-lock pouches and delivered across Pakistan and worldwide.',
+};
+
+function normalizePath(raw: string): string {
+  const cleaned = raw.replace(/\/+$/, '');
+  return cleaned || '/';
+}
+
 export default function App() {
+  const [currentPath, setCurrentPath] = useState<string>(() =>
+    typeof window !== 'undefined' ? normalizePath(window.location.pathname) : '/'
+  );
   const [showAnnouncement, setShowAnnouncement] = useState(true);
   const [activeCategory, setActiveCategory] = useState<ProductCategory>('All Products');
   const [searchQuery, setSearchQuery] = useState('');
@@ -84,7 +104,6 @@ export default function App() {
     product: Product;
     variantIndex: number;
   } | null>(null);
-  const [activeInfoPage, setActiveInfoPage] = useState<InfoPageId | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [liveTracking, setLiveTracking] = useState<PublicOrderTracking[]>([]);
@@ -141,6 +160,57 @@ export default function App() {
       // Ignore URL edge cases
     }
   }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setCurrentPath(normalizePath(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const activeInfoMeta = getInfoPageByPath(currentPath);
+  const activeGuideSlug = currentPath.startsWith('/guides/')
+    ? currentPath.slice('/guides/'.length)
+    : null;
+  const activeGuide = activeGuideSlug ? getGuideBySlug(activeGuideSlug) : undefined;
+  const isGuidesIndex = currentPath === '/guides';
+
+  useEffect(() => {
+    let title = HOME_SEO.title;
+    let description = HOME_SEO.description;
+    let canonicalPath = '/';
+
+    if (activeGuide) {
+      title = activeGuide.seoTitle;
+      description = activeGuide.metaDescription;
+      canonicalPath = `/guides/${activeGuide.slug}`;
+    } else if (isGuidesIndex) {
+      title = 'Kitchen Guides & Purity Tests | Anshaal Naturals';
+      description =
+        'Original kitchen guides, home spice purity tests, storage habits, and recipes from the Anshaal Naturals Punjab kitchen team.';
+      canonicalPath = '/guides';
+    } else if (activeInfoMeta) {
+      title = activeInfoMeta.seoTitle;
+      description = activeInfoMeta.metaDescription;
+      canonicalPath = activeInfoMeta.path;
+    }
+
+    document.title = title;
+    const canonicalUrl = `${SITE_ORIGIN}${canonicalPath}`;
+
+    const setMeta = (selector: string, attr: string, value: string) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute(attr, value);
+    };
+    setMeta('meta[name="description"]', 'content', description);
+    setMeta('meta[property="og:title"]', 'content', title);
+    setMeta('meta[property="og:description"]', 'content', description);
+    setMeta('meta[property="og:url"]', 'content', canonicalUrl);
+    setMeta('meta[name="twitter:title"]', 'content', title);
+    setMeta('meta[name="twitter:description"]', 'content', description);
+    setMeta('link[rel="canonical"]', 'href', canonicalUrl);
+  }, [activeGuide, activeInfoMeta, isGuidesIndex]);
 
   useEffect(() => {
     let active = true;
@@ -254,7 +324,27 @@ export default function App() {
 
   const bagCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
+  const navigateToPath = (path: string, scrollTop = true) => {
+    const normalized = normalizePath(path);
+    if (window.location.pathname !== normalized) {
+      window.history.pushState({}, '', normalized);
+    }
+    setCurrentPath(normalized);
+    if (scrollTop) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const scrollToSection = (id: string) => {
+    if (currentPath !== '/') {
+      window.history.pushState({}, '', `/#${id}`);
+      setCurrentPath('/');
+      window.setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+      return;
+    }
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -374,13 +464,35 @@ export default function App() {
         onDismissAnnouncement={() => setShowAnnouncement(false)}
         onOpenBag={() => setBagOpen(true)}
         onOpenAccount={() => setAccountOpen(true)}
+        onNavigateHome={() => navigateToPath('/')}
         onNavigateShop={() => handleSelectCategory('All Products')}
         onNavigateSale={() => scrollToSection('launch-sale')}
         onNavigatePinkSalt={() => handleSelectCategory('Himalayan Pink Salt')}
+        onNavigateGuides={() => navigateToPath('/guides')}
         onNavigateStory={() => scrollToSection('story')}
         onOpenTrackOrder={() => handleOpenTrackOrder()}
       />
 
+      {activeGuide ? (
+        <GuideArticlePage
+          guide={activeGuide}
+          products={effectiveProducts}
+          saleSettings={saleSettings}
+          currency={currency}
+          onNavigate={(path) => navigateToPath(path)}
+          onViewProduct={(product) =>
+            setDetailModal({ product, variantIndex: 0 })
+          }
+          onAddToBag={(product, variant) => handleAddToBag(product, variant, 1)}
+        />
+      ) : isGuidesIndex ? (
+        <GuideIndexPage onNavigate={(path) => navigateToPath(path)} />
+      ) : activeInfoMeta ? (
+        <InfoPageView
+          pageId={activeInfoMeta.id}
+          onNavigate={(path) => navigateToPath(path)}
+        />
+      ) : (
       <main>
         <Hero
           onShopAll={() => handleSelectCategory('All Products')}
@@ -530,6 +642,8 @@ export default function App() {
           onSelectRegion={setSelectedRegionId}
         />
 
+        <GuidesSection onNavigate={(path) => navigateToPath(path)} />
+
         <CustomerReviewsSection />
 
         <RecentOrdersSection
@@ -544,11 +658,12 @@ export default function App() {
           surfaceClassName="bg-[#FAF8F4] pb-4"
         />
       </main>
+      )}
 
       <Footer
         onSelectCategory={(cat) => handleSelectCategory(cat)}
         onOpenTrackOrder={() => handleOpenTrackOrder()}
-        onOpenInfoPage={(page) => setActiveInfoPage(page)}
+        onNavigate={(path) => navigateToPath(path)}
       />
 
       <ProductModal
@@ -626,11 +741,6 @@ export default function App() {
             // Ignore history edge cases
           }
         }}
-      />
-
-      <InfoModal
-        page={activeInfoPage}
-        onClose={() => setActiveInfoPage(null)}
       />
 
       <WhatsAppFloat />

@@ -12,9 +12,11 @@ interface HeaderProps {
   onDismissAnnouncement: () => void;
   onOpenBag: () => void;
   onOpenAccount: () => void;
+  onNavigateHome: () => void;
   onNavigateShop: () => void;
   onNavigateSale: () => void;
   onNavigatePinkSalt: () => void;
+  onNavigateGuides: () => void;
   onNavigateStory: () => void;
   onOpenTrackOrder: () => void;
 }
@@ -27,9 +29,11 @@ export function Header({
   onDismissAnnouncement,
   onOpenBag,
   onOpenAccount,
+  onNavigateHome,
   onNavigateShop,
   onNavigateSale,
   onNavigatePinkSalt,
+  onNavigateGuides,
   onNavigateStory,
   onOpenTrackOrder,
 }: HeaderProps) {
@@ -117,7 +121,12 @@ export function Header({
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-8 px-5 py-2.5 sm:px-8">
           {/* Zone 1: Brand Wordmark */}
           <a
-            href="#top"
+            href="/"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              e.preventDefault();
+              onNavigateHome();
+            }}
             className="shrink-0 whitespace-nowrap transition-opacity hover:opacity-85"
             aria-label="Anshaal Naturals Home"
           >
@@ -152,6 +161,17 @@ export function Header({
             >
               Pink Salt
             </button>
+            <a
+              href="/guides"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                onNavigateGuides();
+              }}
+              className="shrink-0 whitespace-nowrap transition-colors hover:text-[#9E3E1F] cursor-pointer"
+            >
+              Guides
+            </a>
             <button
               type="button"
               onClick={onNavigateStory}
@@ -239,6 +259,18 @@ export function Header({
               >
                 Pink Salt
               </button>
+              <a
+                href="/guides"
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                  e.preventDefault();
+                  setMobileMenuOpen(false);
+                  onNavigateGuides();
+                }}
+                className="py-1.5 text-left transition-colors hover:text-[#9E3E1F]"
+              >
+                Kitchen Guides
+              </a>
               <button
                 type="button"
                 onClick={() => {

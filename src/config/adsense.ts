@@ -10,7 +10,7 @@
  */
 
 export const ADSENSE_CLIENT_ID = 'ca-pub-9965665713083293';
-export const SHOW_PLACEHOLDERS = true;
+export const SHOW_PLACEHOLDERS = false;
 
 export interface AdSlotConfig {
   id: string;
