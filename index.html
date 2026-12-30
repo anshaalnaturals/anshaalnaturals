@@ -24,54 +24,225 @@
         "@type": "OnlineStore",
         "name": "Anshaal Naturals",
         "url": "https://anshaalnaturals.com/",
-        "description": "Pure homemade stone-ground spices, Khewra Himalayan pink salt, and mineral bath salt packed fresh in aroma-lock pouches and delivered across Pakistan and worldwide.",
+        "logo": "https://anshaalnaturals.com/images/brand_logo.png",
         "image": "https://anshaalnaturals.com/images/hero_banner.jpg",
+        "description": "Pure homemade stone-ground spices, Khewra Himalayan pink salt, and mineral bath salt packed fresh in aroma-lock pouches and delivered across Pakistan and worldwide.",
+        "email": "care@anshaalnaturals.com",
         "telephone": "+92-300-8421956",
-        "priceRange": "PKR 250 - PKR 5000",
+        "priceRange": "PKR 420 - PKR 6950",
         "areaServed": ["PK", "GB", "US", "AE", "CA", "EU"],
+        "address": {
+          "@type": "PostalAddress",
+          "addressRegion": "Punjab",
+          "addressCountry": "PK"
+        },
         "hasOfferCatalog": {
           "@type": "OfferCatalog",
           "name": "Anshaal Naturals Spices & Himalayan Salts",
           "itemListElement": [
             {
-              "@type": "Offer",
-              "itemOffered": {
-                "@type": "Product",
-                "name": "Himalayan Pink Salt (Fine & Coarse)",
-                "category": "Himalayan Pink Salt"
-              },
-              "priceCurrency": "PKR",
-              "availability": "https://schema.org/InStock"
+              "@type": "Product",
+              "name": "Himalayan Pink Salt",
+              "image": "https://anshaalnaturals.com/images/prod_pink_salt.jpg",
+              "description": "Pure, unrefined culinary Khewra Himalayan pink salt packed in resealable matte black aroma-lock pouches. Zero anti-caking agents or bleaching.",
+              "category": "Himalayan Pink Salt",
+              "brand": { "@type": "Brand", "name": "Anshaal Naturals" },
+              "offers": {
+                "@type": "Offer",
+                "url": "https://anshaalnaturals.com/#shop",
+                "priceCurrency": "PKR",
+                "price": "650",
+                "availability": "https://schema.org/InStock",
+                "itemCondition": "https://schema.org/NewCondition",
+                "shippingDetails": {
+                  "@type": "OfferShippingDetails",
+                  "shippingRate": {
+                    "@type": "MonetaryAmount",
+                    "value": "250",
+                    "currency": "PKR"
+                  },
+                  "shippingDestination": {
+                    "@type": "DefinedRegion",
+                    "addressCountry": "PK"
+                  },
+                  "deliveryTime": {
+                    "@type": "ShippingDeliveryTime",
+                    "handlingTime": {
+                      "@type": "QuantitativeValue",
+                      "minValue": 0,
+                      "maxValue": 1,
+                      "unitCode": "DAY"
+                    },
+                    "transitTime": {
+                      "@type": "QuantitativeValue",
+                      "minValue": 2,
+                      "maxValue": 4,
+                      "unitCode": "DAY"
+                    }
+                  }
+                },
+                "hasMerchantReturnPolicy": {
+                  "@type": "MerchantReturnPolicy",
+                  "applicableCountry": "PK",
+                  "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+                  "merchantReturnDays": 7,
+                  "returnMethod": "https://schema.org/ReturnByMail",
+                  "returnFees": "https://schema.org/ReturnFeesCustomerResponsibility"
+                }
+              }
             },
             {
-              "@type": "Offer",
-              "itemOffered": {
-                "@type": "Product",
-                "name": "Pure Turmeric Powder (Haldi)",
-                "category": "Pure Spices"
-              },
-              "priceCurrency": "PKR",
-              "availability": "https://schema.org/InStock"
+              "@type": "Product",
+              "name": "Turmeric Powder (Haldi)",
+              "image": "https://anshaalnaturals.com/images/prod_turmeric.jpg",
+              "description": "Single-origin Kasur stone-ground golden turmeric powder with high natural curcumin and zero starch fillers or food dyes.",
+              "category": "Pure Spices",
+              "brand": { "@type": "Brand", "name": "Anshaal Naturals" },
+              "offers": {
+                "@type": "Offer",
+                "url": "https://anshaalnaturals.com/#shop",
+                "priceCurrency": "PKR",
+                "price": "1290",
+                "availability": "https://schema.org/InStock",
+                "itemCondition": "https://schema.org/NewCondition",
+                "shippingDetails": {
+                  "@type": "OfferShippingDetails",
+                  "shippingRate": {
+                    "@type": "MonetaryAmount",
+                    "value": "0",
+                    "currency": "PKR"
+                  },
+                  "shippingDestination": {
+                    "@type": "DefinedRegion",
+                    "addressCountry": "PK"
+                  },
+                  "deliveryTime": {
+                    "@type": "ShippingDeliveryTime",
+                    "handlingTime": {
+                      "@type": "QuantitativeValue",
+                      "minValue": 0,
+                      "maxValue": 1,
+                      "unitCode": "DAY"
+                    },
+                    "transitTime": {
+                      "@type": "QuantitativeValue",
+                      "minValue": 2,
+                      "maxValue": 4,
+                      "unitCode": "DAY"
+                    }
+                  }
+                },
+                "hasMerchantReturnPolicy": {
+                  "@type": "MerchantReturnPolicy",
+                  "applicableCountry": "PK",
+                  "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+                  "merchantReturnDays": 7,
+                  "returnMethod": "https://schema.org/ReturnByMail",
+                  "returnFees": "https://schema.org/ReturnFeesCustomerResponsibility"
+                }
+              }
             },
             {
-              "@type": "Offer",
-              "itemOffered": {
-                "@type": "Product",
-                "name": "Homemade Garam Masala & Spice Blends",
-                "category": "Homemade Blends"
-              },
-              "priceCurrency": "PKR",
-              "availability": "https://schema.org/InStock"
+              "@type": "Product",
+              "name": "Homemade Royal Garam Masala",
+              "image": "https://anshaalnaturals.com/images/prod_garam_masala.jpg",
+              "description": "Small-batch cast-iron dry-roasted whole spice blend crafted from cardamom, cinnamon, cloves, mace, nutmeg, star anise, and cumin.",
+              "category": "Homemade Blends",
+              "brand": { "@type": "Brand", "name": "Anshaal Naturals" },
+              "offers": {
+                "@type": "Offer",
+                "url": "https://anshaalnaturals.com/#shop",
+                "priceCurrency": "PKR",
+                "price": "890",
+                "availability": "https://schema.org/InStock",
+                "itemCondition": "https://schema.org/NewCondition",
+                "shippingDetails": {
+                  "@type": "OfferShippingDetails",
+                  "shippingRate": {
+                    "@type": "MonetaryAmount",
+                    "value": "250",
+                    "currency": "PKR"
+                  },
+                  "shippingDestination": {
+                    "@type": "DefinedRegion",
+                    "addressCountry": "PK"
+                  },
+                  "deliveryTime": {
+                    "@type": "ShippingDeliveryTime",
+                    "handlingTime": {
+                      "@type": "QuantitativeValue",
+                      "minValue": 0,
+                      "maxValue": 1,
+                      "unitCode": "DAY"
+                    },
+                    "transitTime": {
+                      "@type": "QuantitativeValue",
+                      "minValue": 2,
+                      "maxValue": 4,
+                      "unitCode": "DAY"
+                    }
+                  }
+                },
+                "hasMerchantReturnPolicy": {
+                  "@type": "MerchantReturnPolicy",
+                  "applicableCountry": "PK",
+                  "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+                  "merchantReturnDays": 7,
+                  "returnMethod": "https://schema.org/ReturnByMail",
+                  "returnFees": "https://schema.org/ReturnFeesCustomerResponsibility"
+                }
+              }
             },
             {
-              "@type": "Offer",
-              "itemOffered": {
-                "@type": "Product",
-                "name": "Himalayan Mineral Bath Salt",
-                "category": "Himalayan Pink Salt"
-              },
-              "priceCurrency": "PKR",
-              "availability": "https://schema.org/InStock"
+              "@type": "Product",
+              "name": "Himalayan Pink Bath Salt",
+              "image": "https://anshaalnaturals.com/images/prod_bath_salt.jpg",
+              "description": "100% pure coarse Khewra pink mineral bath salt crystals—unscented, dye-free, and naturally mineral rich for spa soaks.",
+              "category": "Himalayan Pink Salt",
+              "brand": { "@type": "Brand", "name": "Anshaal Naturals" },
+              "offers": {
+                "@type": "Offer",
+                "url": "https://anshaalnaturals.com/#shop",
+                "priceCurrency": "PKR",
+                "price": "790",
+                "availability": "https://schema.org/InStock",
+                "itemCondition": "https://schema.org/NewCondition",
+                "shippingDetails": {
+                  "@type": "OfferShippingDetails",
+                  "shippingRate": {
+                    "@type": "MonetaryAmount",
+                    "value": "250",
+                    "currency": "PKR"
+                  },
+                  "shippingDestination": {
+                    "@type": "DefinedRegion",
+                    "addressCountry": "PK"
+                  },
+                  "deliveryTime": {
+                    "@type": "ShippingDeliveryTime",
+                    "handlingTime": {
+                      "@type": "QuantitativeValue",
+                      "minValue": 0,
+                      "maxValue": 1,
+                      "unitCode": "DAY"
+                    },
+                    "transitTime": {
+                      "@type": "QuantitativeValue",
+                      "minValue": 2,
+                      "maxValue": 4,
+                      "unitCode": "DAY"
+                    }
+                  }
+                },
+                "hasMerchantReturnPolicy": {
+                  "@type": "MerchantReturnPolicy",
+                  "applicableCountry": "PK",
+                  "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+                  "merchantReturnDays": 7,
+                  "returnMethod": "https://schema.org/ReturnByMail",
+                  "returnFees": "https://schema.org/ReturnFeesCustomerResponsibility"
+                }
+              }
             }
           ]
         }
