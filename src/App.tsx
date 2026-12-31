@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Search, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import {
   CATEGORIES,
-  CURRENCIES,
   PRODUCTS,
   SAMPLE_ORDERS,
 } from './data/catalog';
@@ -460,8 +459,17 @@ export default function App() {
         bagCount={bagCount}
         accountName={account?.name ?? null}
         saleSettings={saleSettings}
+        currency={currency}
+        searchQuery={searchQuery}
         showAnnouncement={showAnnouncement}
         onDismissAnnouncement={() => setShowAnnouncement(false)}
+        onCurrencyChange={(next) => setCurrency(next)}
+        onSearchChange={(q) => setSearchQuery(q)}
+        onSearchSubmit={(q) => {
+          setActiveCategory('All Products');
+          setSearchQuery(q);
+          scrollToSection('shop');
+        }}
         onOpenBag={() => setBagOpen(true)}
         onOpenAccount={() => setAccountOpen(true)}
         onNavigateHome={() => navigateToPath('/')}
@@ -515,7 +523,7 @@ export default function App() {
 
         {/* Shop / Best Sellers Catalog */}
         <section id="shop" className="mx-auto max-w-[1280px] px-5 py-14 sm:px-8 md:py-16">
-          <div className="flex flex-col gap-5 border-b border-[#E8E0D5] pb-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex flex-col gap-4 border-b border-[#E8E0D5] pb-6 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-[12.5px] font-semibold text-[#9E3E1F]">
                 Best Sellers &amp; Fresh Pouches
@@ -525,45 +533,16 @@ export default function App() {
               </h2>
             </div>
 
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-              <div className="relative w-full sm:w-[250px]">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#857A70]" />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search haldi, pink salt, masala..."
-                  aria-label="Search spices and salts"
-                  className="w-full rounded-lg border border-[#E3DBD0] bg-white py-2.5 pl-10 pr-8 text-[13.5px] text-[#261E19] placeholder:text-[#8A7F75] focus:border-[#9E3E1F] focus:outline-none"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    aria-label="Clear search"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-[#857A70] hover:text-[#261E19] cursor-pointer"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-
-              <div className="relative shrink-0">
-                <select
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-                  aria-label="Display currency"
-                  className="w-full appearance-none rounded-lg border border-[#E3DBD0] bg-white py-2.5 pl-3.5 pr-9 text-[13.5px] font-medium text-[#261E19] focus:border-[#9E3E1F] focus:outline-none sm:w-auto cursor-pointer"
-                >
-                  {(Object.keys(CURRENCIES) as CurrencyCode[]).map((code) => (
-                    <option key={code} value={code}>
-                      {CURRENCIES[code].label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B6057]" />
-              </div>
-            </div>
+            {searchQuery.trim() && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="inline-flex shrink-0 items-center gap-1.5 self-start whitespace-nowrap rounded-lg bg-[#F3ECE2] px-3.5 py-2 text-[13px] font-medium text-[#4F443C] transition-colors hover:bg-[#E7DDD0] hover:text-[#261E19] sm:self-auto cursor-pointer"
+              >
+                <span>Filtering: “{searchQuery.trim()}”</span>
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
 
           {/* Filter tabs + item count */}
