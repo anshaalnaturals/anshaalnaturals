@@ -18,7 +18,6 @@ import {
   query,
   serverTimestamp,
   setDoc,
-  where,
   writeBatch,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -343,12 +342,12 @@ export async function fetchRecentPublicTracking(
   maxCount = 6
 ): Promise<PublicOrderTracking[]> {
   const path = 'orderTracking';
+  const safeLimit = Math.max(1, Math.min(20, Math.round(maxCount) || 6));
   try {
     const q = query(
       collection(db, path),
-      where('createdAt', '>', Timestamp.fromMillis(0)),
       orderBy('createdAt', 'desc'),
-      limit(maxCount)
+      limit(safeLimit)
     );
     const snap = await getDocs(q);
     return snap.docs.map((d) =>
@@ -408,11 +407,7 @@ export async function fetchProductOverrides(): Promise<
 > {
   const path = 'productOverrides';
   try {
-    const q = query(
-      collection(db, path),
-      where('updatedAt', '>', Timestamp.fromMillis(0)),
-      limit(50)
-    );
+    const q = query(collection(db, path), limit(50));
     const snap = await getDocs(q);
     const result: Record<string, ProductOverride> = {};
     snap.docs.forEach((d) => {

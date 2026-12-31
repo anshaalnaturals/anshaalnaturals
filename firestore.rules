@@ -223,8 +223,8 @@ service cloud.firestore {
       // Exact Order ID lookup works from any device with zero PII exposed
       allow get: if isValidId(orderId);
 
-      // Recent orders summary feed (non-PII display fields only; query checks createdAt timestamp)
-      allow list: if existing().createdAt is timestamp;
+      // Recent orders summary feed (non-PII display fields only; strictly bounded to 1..20 docs per query)
+      allow list: if request.query.limit is int && request.query.limit >= 1 && request.query.limit <= 20;
 
       // Must be created atomically alongside the private /orders/{orderId} document
       allow create: if isValidId(orderId)
@@ -278,7 +278,8 @@ service cloud.firestore {
     // ------------------------------------------------------------------
     match /productOverrides/{productId} {
       allow get: if isValidId(productId);
-      allow list: if existing().updatedAt is timestamp;
+      // Public product price/stock overrides (non-PII catalog fields only; strictly bounded to 1..50 docs per query)
+      allow list: if request.query.limit is int && request.query.limit >= 1 && request.query.limit <= 50;
       allow create, update: if isValidId(productId)
         && isAdmin()
         && isValidProductOverride(incoming(), productId)
