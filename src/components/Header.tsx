@@ -155,7 +155,7 @@ export function Header({
       )}
 
       <header className="sticky top-0 z-40 w-full border-b border-[#E7E0D6] bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6 lg:px-8 xl:gap-5">
+        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6 lg:px-8 xl:gap-5">
           {/* Zone 1: Brand Wordmark */}
           <a
             href="/"
@@ -173,7 +173,7 @@ export function Header({
           {/* Zone 2: Clean single-line nav links */}
           <nav
             aria-label="Primary navigation"
-            className="hidden items-center gap-5 text-[14px] font-medium text-[#4A3E36] xl:flex"
+            className="hidden items-center gap-4 text-[14px] font-medium text-[#4A3E36] xl:flex 2xl:gap-6"
           >
             <button
               type="button"
@@ -243,7 +243,7 @@ export function Header({
               ) : (
                 <Search className="h-4 w-4 shrink-0" />
               )}
-              <span className="hidden md:inline">Search</span>
+              <span className="hidden sm:inline">Search</span>
             </button>
 
             {/* Currency selector button (always visible prior to Login; same color, font, and size as Login) */}
