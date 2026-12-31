@@ -2,10 +2,12 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
+import {fileURLToPath} from 'url';
 import {defineConfig} from 'vite';
 import {GUIDES} from './src/data/guides.ts';
 import {INFO_PAGES} from './src/data/policies.ts';
 
+const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const SITE_ORIGIN = 'https://anshaalnaturals.com';
 
 function escapeHtml(value: string): string {
@@ -108,8 +110,8 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(import.meta.dirname, 'dist');
-          const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
+          const distDir = path.resolve(rootDir, 'dist');
+          const srcAssets = path.resolve(rootDir, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -123,7 +125,7 @@ export default defineConfig(() => {
         apply: 'build',
         closeBundle(error?: Error): void {
           if (error) return;
-          const distDir = path.resolve(import.meta.dirname, 'dist');
+          const distDir = path.resolve(rootDir, 'dist');
           const templatePath = path.join(distDir, 'index.html');
           if (!fs.existsSync(templatePath)) return;
           const templateHtml = fs.readFileSync(templatePath, 'utf8');
@@ -237,7 +239,7 @@ export default defineConfig(() => {
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: {
-        '@': path.resolve(import.meta.dirname, '.'),
+        '@': path.resolve(rootDir, '.'),
       },
     },
     server: {
