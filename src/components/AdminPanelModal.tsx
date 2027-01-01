@@ -29,6 +29,12 @@ import { AdminMetaSocialTab } from './AdminMetaSocialTab';
 import { PRODUCTS, formatMoney } from '../data/catalog';
 import { DEFAULT_STORE_SETTINGS, computeSalePricePkr } from '../config/sale';
 import {
+  DEFAULT_SOCIAL_AUTOMATION,
+  buildSocialCaption,
+  isValidSocialWebhookUrl,
+  sendSocialWebhook,
+} from '../lib/metaCatalog';
+import {
   ADMIN_EMAIL,
   OperationType,
   auth,
@@ -36,6 +42,7 @@ import {
   db,
   deleteOrderInCloud,
   deleteProductOverride,
+  fetchSocialAutomationSettings,
   googleProvider,
   handleFirestoreError,
   mapDocToPlacedOrder,
@@ -47,6 +54,7 @@ import type {
   PlacedOrder,
   Product,
   ProductOverride,
+  SocialAutomationSettings,
   StoreSettings,
 } from '../types';
 
@@ -82,14 +90,23 @@ function cleanWhatsAppPhone(phone: string): string {
 
 interface AdminOrderRowProps {
   order: PlacedOrder;
+  products: Product[];
+  saleSettings: StoreSettings;
+  socialAutomation: SocialAutomationSettings;
 }
 
-function AdminOrderRow({ order }: AdminOrderRowProps) {
+function AdminOrderRow({
+  order,
+  products,
+  saleSettings,
+  socialAutomation,
+}: AdminOrderRowProps) {
   const [statusStep, setStatusStep] = useState(order.statusStep);
   const [courier, setCourier] = useState(order.courier);
   const [trackingCode, setTrackingCode] = useState(order.trackingCode);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [socialSentNotice, setSocialSentNotice] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -106,15 +123,50 @@ function AdminOrderRow({ order }: AdminOrderRowProps) {
     trackingCode.trim() !== order.trackingCode.trim();
 
   const handleSave = async () => {
+    const movedToDispatched = order.statusStep !== 2 && statusStep === 2;
     setSaving(true);
     setSaveError('');
     setSavedNotice(false);
+    setSocialSentNotice(false);
     try {
       await updateOrderStatusInCloud(order.orderId, {
         statusStep,
         courier,
         trackingCode,
       });
+
+      if (
+        movedToDispatched &&
+        socialAutomation.autoPostOnDispatch &&
+        isValidSocialWebhookUrl(socialAutomation.webhookUrl)
+      ) {
+        const firstProductId = order.items[0]?.productId;
+        const matchedProduct =
+          products.find((p) => p.id === firstProductId) ?? products[0];
+        if (matchedProduct) {
+          const safeCity = order.city.trim() || 'Pakistan';
+          try {
+            await sendSocialWebhook({
+              webhookUrl: socialAutomation.webhookUrl,
+              caption: buildSocialCaption({
+                product: matchedProduct,
+                saleSettings,
+                mode: 'shipped',
+                city: safeCity,
+              }),
+              imageUrl: matchedProduct.image,
+              postType: 'shipped',
+              productName: matchedProduct.name,
+              city: safeCity,
+            });
+            setSocialSentNotice(true);
+            window.setTimeout(() => setSocialSentNotice(false), 4500);
+          } catch {
+            // Do not fail order status save if Make.com webhook is unreachable
+          }
+        }
+      }
+
       setSavedNotice(true);
       window.setTimeout(() => setSavedNotice(false), 2600);
     } catch {
@@ -276,6 +328,11 @@ function AdminOrderRow({ order }: AdminOrderRowProps) {
 
         {saveError && (
           <p className="mt-2.5 text-[12px] font-medium text-[#9E3E1F]">{saveError}</p>
+        )}
+        {socialSentNotice && (
+          <p className="mt-2.5 text-[12px] font-medium text-[#2F5330]">
+            Privacy-safe city-only dispatch post sent to Make.com!
+          </p>
         )}
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
@@ -596,6 +653,8 @@ export function AdminPanelModal({
   const [savingSale, setSavingSale] = useState(false);
   const [saleSavedNotice, setSaleSavedNotice] = useState(false);
   const [saleError, setSaleError] = useState('');
+  const [socialAutomation, setSocialAutomation] =
+    useState<SocialAutomationSettings>(DEFAULT_SOCIAL_AUTOMATION);
 
   useEffect(() => {
     setDraftSaleActive(saleSettings.saleActive);
@@ -659,6 +718,23 @@ export function AdminPanelModal({
       }
     );
     return unsubscribe;
+  }, [open, authReady, isAdmin, user]);
+
+  useEffect(() => {
+    if (!open || !authReady || !isAdmin || !user) return;
+    let active = true;
+    void fetchSocialAutomationSettings()
+      .then((settings) => {
+        if (active && settings) {
+          setSocialAutomation(settings);
+        }
+      })
+      .catch(() => {
+        // Leave default disabled settings if doc does not exist yet
+      });
+    return () => {
+      active = false;
+    };
   }, [open, authReady, isAdmin, user]);
 
   useEffect(() => {
@@ -959,7 +1035,13 @@ export function AdminPanelModal({
                     </div>
                   ) : (
                     filteredOrders.map((order) => (
-                      <AdminOrderRow key={order.orderId} order={order} />
+                      <AdminOrderRow
+                        key={order.orderId}
+                        order={order}
+                        products={effectiveProducts}
+                        saleSettings={saleSettings}
+                        socialAutomation={socialAutomation}
+                      />
                     ))
                   )}
                 </div>
@@ -1097,6 +1179,8 @@ export function AdminPanelModal({
               <AdminMetaSocialTab
                 products={effectiveProducts}
                 saleSettings={saleSettings}
+                socialAutomation={socialAutomation}
+                onSocialAutomationChange={setSocialAutomation}
               />
             )}
           </div>

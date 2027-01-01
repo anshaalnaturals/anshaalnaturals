@@ -41,6 +41,11 @@ export interface ProductOverride {
   variantPricesPkr: number[];
 }
 
+export interface SocialAutomationSettings {
+  webhookUrl: string;
+  autoPostOnDispatch: boolean;
+}
+
 export interface CategoryShowcaseItem {
   id: string;
   title: string;

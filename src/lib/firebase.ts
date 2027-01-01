@@ -25,6 +25,7 @@ import type {
   CurrencyCode,
   PlacedOrder,
   ProductOverride,
+  SocialAutomationSettings,
   StoreSettings,
 } from '../types';
 
@@ -459,5 +460,39 @@ export async function deleteProductOverride(productId: string): Promise<void> {
     await deleteDoc(doc(db, 'productOverrides', safeId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function fetchSocialAutomationSettings(): Promise<SocialAutomationSettings | null> {
+  const path = 'adminConfig/socialAutomation';
+  try {
+    const snap = await getDoc(doc(db, 'adminConfig', 'socialAutomation'));
+    if (!snap.exists()) return null;
+    const data = snap.data() as Record<string, unknown>;
+    return {
+      webhookUrl: clamp(String(data.webhookUrl ?? ''), 300),
+      autoPostOnDispatch: Boolean(data.autoPostOnDispatch),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function saveSocialAutomationSettings(
+  settings: SocialAutomationSettings
+): Promise<void> {
+  const path = 'adminConfig/socialAutomation';
+  const cleanUrl = clamp(settings.webhookUrl, 300);
+  if (cleanUrl && !/^https:\/\/[a-zA-Z0-9.-]+\/.+$/.test(cleanUrl)) {
+    throw new Error('Webhook URL must start with https://');
+  }
+  try {
+    await setDoc(doc(db, 'adminConfig', 'socialAutomation'), {
+      webhookUrl: cleanUrl,
+      autoPostOnDispatch: Boolean(settings.autoPostOnDispatch),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
   }
 }

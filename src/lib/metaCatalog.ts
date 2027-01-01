@@ -1,4 +1,4 @@
-import type { Product, StoreSettings } from '../types';
+import type { Product, SocialAutomationSettings, StoreSettings } from '../types';
 import { computeSalePricePkr } from '../config/sale.ts';
 
 export const META_SITE_ORIGIN = 'https://anshaalnaturals.com';
@@ -213,4 +213,57 @@ export function buildSocialCaption(params: {
     ``,
     footer,
   ].join('\n');
+}
+
+export const DEFAULT_SOCIAL_AUTOMATION: SocialAutomationSettings = {
+  webhookUrl: '',
+  autoPostOnDispatch: false,
+};
+
+export function isValidSocialWebhookUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 300) return false;
+  return /^https:\/\/[a-zA-Z0-9.-]+\/.+$/.test(trimmed);
+}
+
+export function resolvePublicImageUrl(imagePath: string): string {
+  if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+    return imagePath;
+  }
+  const normalized = imagePath.startsWith('/') ? imagePath : `/${imagePath}`;
+  return `${META_SITE_ORIGIN}${normalized}`;
+}
+
+export async function sendSocialWebhook(params: {
+  webhookUrl: string;
+  caption: string;
+  imageUrl: string;
+  postType: SocialPostMode;
+  productName: string;
+  city?: string;
+}): Promise<void> {
+  const cleanUrl = params.webhookUrl.trim();
+  if (!isValidSocialWebhookUrl(cleanUrl)) {
+    throw new Error('Please save a valid Make.com HTTPS webhook URL first.');
+  }
+
+  // Send as application/x-www-form-urlencoded with mode: 'no-cors' so static
+  // browser hosting posts directly to Make.com Custom Webhooks without hitting
+  // OPTIONS preflight CORS rejections. Make automatically parses each field.
+  const body = new URLSearchParams({
+    caption: params.caption,
+    image_url: resolvePublicImageUrl(params.imageUrl),
+    link: `${META_SITE_ORIGIN}/#shop`,
+    post_type: params.postType,
+    product_name: params.productName,
+    city: params.city?.trim() || '',
+    source: 'anshaal-naturals-admin',
+    timestamp: new Date().toISOString(),
+  });
+
+  await fetch(cleanUrl, {
+    method: 'POST',
+    mode: 'no-cors',
+    body,
+  });
 }

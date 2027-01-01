@@ -320,6 +320,29 @@
         }
       },
       "required": ["productId", "inStock", "variantPricesPkr", "updatedAt"]
+    },
+    "SocialAutomation": {
+      "title": "SocialAutomation",
+      "description": "Private admin-only Make.com webhook configuration for automatic Facebook Page and Instagram Business posting.",
+      "type": "object",
+      "properties": {
+        "webhookUrl": {
+          "type": "string",
+          "description": "HTTPS webhook URL for Make.com (or empty string when disabled).",
+          "maxLength": 300,
+          "pattern": "^(|https://[a-zA-Z0-9.-]+/.+)$"
+        },
+        "autoPostOnDispatch": {
+          "type": "boolean",
+          "description": "When true, marking an order Dispatched sends a privacy-safe city-only post to the webhook."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last automation settings update."
+        }
+      },
+      "required": ["webhookUrl", "autoPostOnDispatch", "updatedAt"]
     }
   },
   "firestore": {
@@ -342,6 +365,10 @@
     "/productOverrides/{productId}": {
       "schema": { "$ref": "#/entities/ProductOverride" },
       "description": "Public per-product stock and regular PKR price overrides, writable only by verified admins."
+    },
+    "/adminConfig/{docId}": {
+      "schema": { "$ref": "#/entities/SocialAutomation" },
+      "description": "Private admin-only automation configuration (docId: socialAutomation). Never readable by storefront visitors."
     }
   }
 }

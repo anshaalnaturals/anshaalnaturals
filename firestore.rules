@@ -176,6 +176,19 @@ service cloud.firestore {
     }
 
     // ------------------------------------------------------------------
+    // Validation Blueprint: Admin Social Automation (/adminConfig/socialAutomation)
+    // ------------------------------------------------------------------
+    function isValidSocialAutomation(data) {
+      return data.keys().hasAll(['webhookUrl', 'autoPostOnDispatch', 'updatedAt'])
+      && data.keys().hasOnly(['webhookUrl', 'autoPostOnDispatch', 'updatedAt'])
+      && data.webhookUrl is string
+      && data.webhookUrl.size() <= 300
+      && data.webhookUrl.matches('^(|https://[a-zA-Z0-9.-]+/.+)$')
+      && data.autoPostOnDispatch is bool
+      && data.updatedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
     // Collection Rules: /orders/{orderId} (PRIVATE PII)
     // ------------------------------------------------------------------
     match /orders/{orderId} {
@@ -285,6 +298,19 @@ service cloud.firestore {
         && isValidProductOverride(incoming(), productId)
         && incoming().updatedAt == request.time;
       allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // Collection Rules: /adminConfig/{docId} (PRIVATE ADMIN CONFIG)
+    // ------------------------------------------------------------------
+    match /adminConfig/{docId} {
+      allow get: if docId == 'socialAutomation' && isAdmin();
+      allow list: if false;
+      allow create, update: if docId == 'socialAutomation'
+        && isAdmin()
+        && isValidSocialAutomation(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
     }
   }
 }
