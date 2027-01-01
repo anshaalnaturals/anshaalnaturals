@@ -165,6 +165,7 @@ export function AdminMetaSocialTab({
         imageUrl: selectedProduct.image,
         postType: postMode,
         productName: selectedProduct.name,
+        productId: selectedProduct.id,
         city: postMode === 'shipped' ? city : '',
       });
       setPostNowNotice(

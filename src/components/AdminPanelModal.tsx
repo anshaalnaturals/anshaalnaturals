@@ -157,6 +157,7 @@ function AdminOrderRow({
               imageUrl: matchedProduct.image,
               postType: 'shipped',
               productName: matchedProduct.name,
+              productId: matchedProduct.id,
               city: safeCity,
             });
             setSocialSentNotice(true);

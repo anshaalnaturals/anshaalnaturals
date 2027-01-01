@@ -78,7 +78,7 @@ export function buildMetaCatalogRows(
         condition: 'new',
         price: `${basePkr.toFixed(2)} PKR`,
         sale_price: hasDiscount ? `${salePkr.toFixed(2)} PKR` : '',
-        link: `${META_SITE_ORIGIN}/#shop`,
+        link: `${META_SITE_ORIGIN}/?product=${encodeURIComponent(product.id)}#shop`,
         image_link: imageUrl,
         brand: 'Anshaal Naturals',
         google_product_category: googleCategory,
@@ -171,10 +171,12 @@ export function buildSocialCaption(params: {
     ? `${firstVariant.label}: PKR ${salePrice.toLocaleString('en-US')} (was PKR ${basePrice.toLocaleString('en-US')} — ${saleSettings.discountPercent}% off with code ${saleSettings.promoCode})`
     : `${firstVariant.label}: PKR ${basePrice.toLocaleString('en-US')}`;
 
+  const directBuyUrl = `${META_SITE_ORIGIN}/?product=${encodeURIComponent(product.id)}#shop`;
+
   const footer = [
-    `Order online: ${META_SITE_ORIGIN}/#shop`,
     `WhatsApp orders: +92 300 8421956`,
     `Cash on Delivery (Pakistan) · Free delivery over PKR 1,000 · Worldwide shipping`,
+    `Instagram: Tap link in bio to order`,
     ``,
     `#AnshaalNaturals #PureSpices #HimalayanPinkSalt #HomemadeSpices #OrganicPakistan #KhewraSalt #PakistaniKitchen`,
   ].join('\n');
@@ -184,6 +186,7 @@ export function buildSocialCaption(params: {
       saleOn
         ? `${saleSettings.discountPercent}% OFF — ${product.name}`
         : `Fresh Batch Now Available — ${product.name}`,
+      `Buy now: ${directBuyUrl}`,
       ``,
       `${product.shortDescription}`,
       `Origin: ${product.origin}`,
@@ -196,6 +199,7 @@ export function buildSocialCaption(params: {
   if (mode === 'shipped') {
     return [
       `Freshly packed & heading to ${safeCity}!`,
+      `Order yours: ${directBuyUrl}`,
       ``,
       `Another sealed aroma-lock pouch of ${product.name} (${firstVariant.label}) is leaving our Punjab packing hub today. Zero fillers, zero dyes—just pure single-origin quality.`,
       `${priceLine}`,
@@ -206,6 +210,7 @@ export function buildSocialCaption(params: {
 
   return [
     `${product.name} — Pure, Natural & Authentic`,
+    `Buy now: ${directBuyUrl}`,
     ``,
     `${product.shortDescription}`,
     `Origin: ${product.origin}`,
@@ -240,6 +245,7 @@ export async function sendSocialWebhook(params: {
   imageUrl: string;
   postType: SocialPostMode;
   productName: string;
+  productId?: string;
   city?: string;
 }): Promise<void> {
   const cleanUrl = params.webhookUrl.trim();
@@ -247,13 +253,17 @@ export async function sendSocialWebhook(params: {
     throw new Error('Please save a valid Make.com HTTPS webhook URL first.');
   }
 
+  const productLink = params.productId
+    ? `${META_SITE_ORIGIN}/?product=${encodeURIComponent(params.productId)}#shop`
+    : `${META_SITE_ORIGIN}/#shop`;
+
   // Send as application/x-www-form-urlencoded with mode: 'no-cors' so static
   // browser hosting posts directly to Make.com Custom Webhooks without hitting
   // OPTIONS preflight CORS rejections. Make automatically parses each field.
   const body = new URLSearchParams({
     caption: params.caption,
     image_url: resolvePublicImageUrl(params.imageUrl),
-    link: `${META_SITE_ORIGIN}/#shop`,
+    link: productLink,
     post_type: params.postType,
     product_name: params.productName,
     city: params.city?.trim() || '',

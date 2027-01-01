@@ -155,6 +155,13 @@ export default function App() {
       if (params.get('admin') === '1') {
         setAdminOpen(true);
       }
+      const productParam = params.get('product');
+      if (productParam) {
+        const matched = PRODUCTS.find((p) => p.id === productParam);
+        if (matched) {
+          setDetailModal({ product: matched, variantIndex: 0 });
+        }
+      }
     } catch {
       // Ignore URL edge cases
     }
@@ -646,7 +653,12 @@ export default function App() {
       />
 
       <ProductModal
-        product={detailModal?.product ?? null}
+        product={
+          detailModal
+            ? effectiveProducts.find((p) => p.id === detailModal.product.id) ??
+              detailModal.product
+            : null
+        }
         initialVariantIndex={detailModal?.variantIndex ?? 0}
         saleSettings={saleSettings}
         currency={currency}
