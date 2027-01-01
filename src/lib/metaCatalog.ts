@@ -4,6 +4,16 @@ import { computeSalePricePkr } from '../config/sale.ts';
 export const META_SITE_ORIGIN = 'https://anshaalnaturals.com';
 export const META_FEED_XML_URL = `${META_SITE_ORIGIN}/meta-catalog.xml`;
 export const META_FEED_CSV_URL = `${META_SITE_ORIGIN}/meta-catalog.csv`;
+export const META_WHATSAPP_NUMBER = '923008421956';
+
+export function buildProductOrderUrl(productId: string): string {
+  return `${META_SITE_ORIGIN}/?product=${encodeURIComponent(productId)}#shop`;
+}
+
+export function buildWhatsAppOrderUrl(productName: string): string {
+  const message = `Assalam-o-Alaikum, I want to order ${productName} from Anshaal Naturals.`;
+  return `https://wa.me/${META_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}
 
 export interface MetaCatalogRow {
   id: string;
@@ -171,10 +181,10 @@ export function buildSocialCaption(params: {
     ? `${firstVariant.label}: PKR ${salePrice.toLocaleString('en-US')} (was PKR ${basePrice.toLocaleString('en-US')} — ${saleSettings.discountPercent}% off with code ${saleSettings.promoCode})`
     : `${firstVariant.label}: PKR ${basePrice.toLocaleString('en-US')}`;
 
-  const directBuyUrl = `${META_SITE_ORIGIN}/?product=${encodeURIComponent(product.id)}#shop`;
+  const directBuyUrl = buildProductOrderUrl(product.id);
+  const whatsappOrderUrl = buildWhatsAppOrderUrl(product.name);
 
   const footer = [
-    `WhatsApp orders: +92 300 8421956`,
     `Cash on Delivery (Pakistan) · Free delivery over PKR 1,000 · Worldwide shipping`,
     `Instagram: Tap link in bio to order`,
     ``,
@@ -187,6 +197,7 @@ export function buildSocialCaption(params: {
         ? `${saleSettings.discountPercent}% OFF — ${product.name}`
         : `Fresh Batch Now Available — ${product.name}`,
       `Buy now: ${directBuyUrl}`,
+      `WhatsApp order: ${whatsappOrderUrl}`,
       ``,
       `${product.shortDescription}`,
       `Origin: ${product.origin}`,
@@ -200,6 +211,7 @@ export function buildSocialCaption(params: {
     return [
       `Freshly packed & heading to ${safeCity}!`,
       `Order yours: ${directBuyUrl}`,
+      `WhatsApp order: ${whatsappOrderUrl}`,
       ``,
       `Another sealed aroma-lock pouch of ${product.name} (${firstVariant.label}) is leaving our Punjab packing hub today. Zero fillers, zero dyes—just pure single-origin quality.`,
       `${priceLine}`,
@@ -211,6 +223,7 @@ export function buildSocialCaption(params: {
   return [
     `${product.name} — Pure, Natural & Authentic`,
     `Buy now: ${directBuyUrl}`,
+    `WhatsApp order: ${whatsappOrderUrl}`,
     ``,
     `${product.shortDescription}`,
     `Origin: ${product.origin}`,
@@ -254,8 +267,9 @@ export async function sendSocialWebhook(params: {
   }
 
   const productLink = params.productId
-    ? `${META_SITE_ORIGIN}/?product=${encodeURIComponent(params.productId)}#shop`
+    ? buildProductOrderUrl(params.productId)
     : `${META_SITE_ORIGIN}/#shop`;
+  const whatsappUrl = buildWhatsAppOrderUrl(params.productName);
 
   // Send as application/x-www-form-urlencoded with mode: 'no-cors' so static
   // browser hosting posts directly to Make.com Custom Webhooks without hitting
@@ -264,6 +278,7 @@ export async function sendSocialWebhook(params: {
     caption: params.caption,
     image_url: resolvePublicImageUrl(params.imageUrl),
     link: productLink,
+    whatsapp_url: whatsappUrl,
     post_type: params.postType,
     product_name: params.productName,
     city: params.city?.trim() || '',

@@ -4,6 +4,8 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Link2,
+  MessageCircle,
   Save,
   Send,
   Share2,
@@ -13,7 +15,9 @@ import {
   META_FEED_CSV_URL,
   META_FEED_XML_URL,
   buildMetaCatalogRows,
+  buildProductOrderUrl,
   buildSocialCaption,
+  buildWhatsAppOrderUrl,
   isValidSocialWebhookUrl,
   sendSocialWebhook,
   serializeMetaCatalogCsv,
@@ -46,6 +50,9 @@ export function AdminMetaSocialTab({
   const [city, setCity] = useState('Lahore');
   const [copiedFeed, setCopiedFeed] = useState<'xml' | 'csv' | null>(null);
   const [copiedCaption, setCopiedCaption] = useState(false);
+  const [copiedLink, setCopiedLink] = useState<'product' | 'whatsapp' | null>(
+    null
+  );
 
   const [draftWebhookUrl, setDraftWebhookUrl] = useState(
     socialAutomation.webhookUrl
@@ -509,7 +516,66 @@ export function AdminMetaSocialTab({
                   </>
                 )}
               </button>
+              {selectedProduct && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void copyText(
+                        buildProductOrderUrl(selectedProduct.id),
+                        () => {
+                          setCopiedLink('product');
+                          window.setTimeout(() => setCopiedLink(null), 2000);
+                        }
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E3DBD0] bg-[#FAF8F4] px-3 py-2 text-[12.5px] font-medium text-[#261E19] transition-colors hover:border-[#9E3E1F] hover:text-[#9E3E1F] cursor-pointer"
+                  >
+                    {copiedLink === 'product' ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-[#2F5330]" />
+                        <span>Copied Product Link</span>
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="h-3.5 w-3.5" />
+                        <span>Copy Product Link</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void copyText(
+                        buildWhatsAppOrderUrl(selectedProduct.name),
+                        () => {
+                          setCopiedLink('whatsapp');
+                          window.setTimeout(() => setCopiedLink(null), 2000);
+                        }
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#C8DEC6] bg-[#EFF6EE] px-3 py-2 text-[12.5px] font-medium text-[#2F5330] transition-colors hover:bg-[#E2EFE0] cursor-pointer"
+                  >
+                    {copiedLink === 'whatsapp' ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" />
+                        <span>Copied WhatsApp Link</span>
+                      </>
+                    ) : (
+                      <>
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        <span>Copy WhatsApp Link</span>
+                      </>
+                    )}
+                  </button>
+                </>
+              )}
             </div>
+            <p className="mt-2 text-[11.5px] text-[#6D6258]">
+              Facebook auto-clicks both links right at the top of the caption. On
+              Instagram, paste either copied link into a Story <strong>LINK</strong>{' '}
+              sticker.
+            </p>
           </div>
         </div>
       </section>
