@@ -1,0 +1,216 @@
+import type { Product, StoreSettings } from '../types';
+import { computeSalePricePkr } from '../config/sale.ts';
+
+export const META_SITE_ORIGIN = 'https://anshaalnaturals.com';
+export const META_FEED_XML_URL = `${META_SITE_ORIGIN}/meta-catalog.xml`;
+export const META_FEED_CSV_URL = `${META_SITE_ORIGIN}/meta-catalog.csv`;
+
+export interface MetaCatalogRow {
+  id: string;
+  item_group_id: string;
+  title: string;
+  description: string;
+  availability: 'in stock' | 'out of stock';
+  condition: 'new';
+  price: string;
+  sale_price: string;
+  link: string;
+  image_link: string;
+  brand: string;
+  google_product_category: string;
+  product_type: string;
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function escapeCsvCell(value: string): string {
+  if (/[",\n\r]/.test(value)) {
+    return `"${value.replace(/"/g, '""')}"`;
+  }
+  return value;
+}
+
+function slugifyVariant(label: string): string {
+  return label
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 32);
+}
+
+export function buildMetaCatalogRows(
+  products: Product[],
+  saleSettings: StoreSettings
+): MetaCatalogRow[] {
+  const rows: MetaCatalogRow[] = [];
+
+  for (const product of products) {
+    const availability = product.inStock === false ? 'out of stock' : 'in stock';
+    const isBathSalt = product.id.includes('bath-salt');
+    const googleCategory = isBathSalt
+      ? 'Health & Beauty > Personal Care > Cosmetics > Bath & Body > Bath Additives'
+      : 'Food, Beverages & Tobacco > Food Items > Seasonings & Spices';
+    const imageUrl = product.image.startsWith('http')
+      ? product.image
+      : `${META_SITE_ORIGIN}${product.image}`;
+
+    for (const variant of product.variants) {
+      const basePkr = Math.max(0, Math.round(variant.pricePkr));
+      const salePkr = computeSalePricePkr(basePkr, saleSettings);
+      const hasDiscount =
+        saleSettings.saleActive &&
+        saleSettings.discountPercent > 0 &&
+        salePkr < basePkr;
+
+      rows.push({
+        id: `${product.id}-${slugifyVariant(variant.label)}`.slice(0, 100),
+        item_group_id: product.id,
+        title: `${product.name} — ${variant.label}`,
+        description: product.shortDescription,
+        availability,
+        condition: 'new',
+        price: `${basePkr.toFixed(2)} PKR`,
+        sale_price: hasDiscount ? `${salePkr.toFixed(2)} PKR` : '',
+        link: `${META_SITE_ORIGIN}/#shop`,
+        image_link: imageUrl,
+        brand: 'Anshaal Naturals',
+        google_product_category: googleCategory,
+        product_type: product.category,
+      });
+    }
+  }
+
+  return rows;
+}
+
+const CSV_HEADERS: Array<keyof MetaCatalogRow> = [
+  'id',
+  'item_group_id',
+  'title',
+  'description',
+  'availability',
+  'condition',
+  'price',
+  'sale_price',
+  'link',
+  'image_link',
+  'brand',
+  'google_product_category',
+  'product_type',
+];
+
+export function serializeMetaCatalogCsv(rows: MetaCatalogRow[]): string {
+  const lines = [CSV_HEADERS.join(',')];
+  for (const row of rows) {
+    lines.push(CSV_HEADERS.map((key) => escapeCsvCell(row[key])).join(','));
+  }
+  return lines.join('\n') + '\n';
+}
+
+export function serializeMetaCatalogXml(rows: MetaCatalogRow[]): string {
+  const itemsXml = rows
+    .map((row) => {
+      const saleTag = row.sale_price
+        ? `\n      <g:sale_price>${escapeXml(row.sale_price)}</g:sale_price>`
+        : '';
+      return `    <item>
+      <g:id>${escapeXml(row.id)}</g:id>
+      <g:item_group_id>${escapeXml(row.item_group_id)}</g:item_group_id>
+      <g:title>${escapeXml(row.title)}</g:title>
+      <g:description>${escapeXml(row.description)}</g:description>
+      <g:link>${escapeXml(row.link)}</g:link>
+      <g:image_link>${escapeXml(row.image_link)}</g:image_link>
+      <g:brand>${escapeXml(row.brand)}</g:brand>
+      <g:condition>${escapeXml(row.condition)}</g:condition>
+      <g:availability>${escapeXml(row.availability)}</g:availability>
+      <g:price>${escapeXml(row.price)}</g:price>${saleTag}
+      <g:google_product_category>${escapeXml(row.google_product_category)}</g:google_product_category>
+      <g:product_type>${escapeXml(row.product_type)}</g:product_type>
+    </item>`;
+    })
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+  <channel>
+    <title>Anshaal Naturals — Product Catalog</title>
+    <link>${META_SITE_ORIGIN}/</link>
+    <description>Pure homemade stone-ground spices, Khewra Himalayan pink salt, and mineral bath salt from Anshaal Naturals.</description>
+${itemsXml}
+  </channel>
+</rss>
+`;
+}
+
+export type SocialPostMode = 'product' | 'sale' | 'shipped';
+
+export function buildSocialCaption(params: {
+  product: Product;
+  saleSettings: StoreSettings;
+  mode: SocialPostMode;
+  city?: string;
+}): string {
+  const { product, saleSettings, mode, city } = params;
+  const firstVariant = product.variants[0];
+  const basePrice = Math.round(firstVariant.pricePkr);
+  const salePrice = computeSalePricePkr(basePrice, saleSettings);
+  const saleOn =
+    saleSettings.saleActive &&
+    saleSettings.discountPercent > 0 &&
+    salePrice < basePrice;
+  const safeCity = city?.trim() || 'Lahore';
+
+  const priceLine = saleOn
+    ? `${firstVariant.label}: PKR ${salePrice.toLocaleString('en-US')} (was PKR ${basePrice.toLocaleString('en-US')} — ${saleSettings.discountPercent}% off with code ${saleSettings.promoCode})`
+    : `${firstVariant.label}: PKR ${basePrice.toLocaleString('en-US')}`;
+
+  const footer = [
+    `Order online: ${META_SITE_ORIGIN}/#shop`,
+    `WhatsApp orders: +92 300 8421956`,
+    `Cash on Delivery (Pakistan) · Free delivery over PKR 1,000 · Worldwide shipping`,
+    ``,
+    `#AnshaalNaturals #PureSpices #HimalayanPinkSalt #HomemadeSpices #OrganicPakistan #KhewraSalt #PakistaniKitchen`,
+  ].join('\n');
+
+  if (mode === 'sale') {
+    return [
+      saleOn
+        ? `${saleSettings.discountPercent}% OFF — ${product.name}`
+        : `Fresh Batch Now Available — ${product.name}`,
+      ``,
+      `${product.shortDescription}`,
+      `Origin: ${product.origin}`,
+      `${priceLine}`,
+      ``,
+      footer,
+    ].join('\n');
+  }
+
+  if (mode === 'shipped') {
+    return [
+      `Freshly packed & heading to ${safeCity}!`,
+      ``,
+      `Another sealed aroma-lock pouch of ${product.name} (${firstVariant.label}) is leaving our Punjab packing hub today. Zero fillers, zero dyes—just pure single-origin quality.`,
+      `${priceLine}`,
+      ``,
+      footer,
+    ].join('\n');
+  }
+
+  return [
+    `${product.name} — Pure, Natural & Authentic`,
+    ``,
+    `${product.shortDescription}`,
+    `Origin: ${product.origin}`,
+    `${priceLine}`,
+    ``,
+    footer,
+  ].join('\n');
+}

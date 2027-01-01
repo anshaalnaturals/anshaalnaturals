@@ -6,6 +6,13 @@ import {fileURLToPath} from 'url';
 import {defineConfig} from 'vite';
 import {GUIDES} from './src/data/guides.ts';
 import {INFO_PAGES} from './src/data/policies.ts';
+import {PRODUCTS} from './src/data/catalog.ts';
+import {DEFAULT_STORE_SETTINGS} from './src/config/sale.ts';
+import {
+  buildMetaCatalogRows,
+  serializeMetaCatalogCsv,
+  serializeMetaCatalogXml,
+} from './src/lib/metaCatalog.ts';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const SITE_ORIGIN = 'https://anshaalnaturals.com';
@@ -228,6 +235,28 @@ export default defineConfig(() => {
               })
             );
           }
+        },
+      },
+      // Emits Meta Commerce Manager product catalog feeds (XML + CSV) directly
+      // from src/data/catalog.ts and DEFAULT_STORE_SETTINGS so products stay in sync.
+      {
+        name: 'generate-meta-catalog-feeds',
+        apply: 'build',
+        closeBundle(error?: Error): void {
+          if (error) return;
+          const distDir = path.resolve(rootDir, 'dist');
+          if (!fs.existsSync(distDir)) return;
+          const rows = buildMetaCatalogRows(PRODUCTS, DEFAULT_STORE_SETTINGS);
+          fs.writeFileSync(
+            path.join(distDir, 'meta-catalog.xml'),
+            serializeMetaCatalogXml(rows),
+            'utf8'
+          );
+          fs.writeFileSync(
+            path.join(distDir, 'meta-catalog.csv'),
+            serializeMetaCatalogCsv(rows),
+            'utf8'
+          );
         },
       },
     ],

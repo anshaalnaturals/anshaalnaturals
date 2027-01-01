@@ -19,11 +19,13 @@ import {
   Package,
   RotateCcw,
   Search,
+  Share2,
   ShieldCheck,
   Tag,
   Trash2,
   X,
 } from 'lucide-react';
+import { AdminMetaSocialTab } from './AdminMetaSocialTab';
 import { PRODUCTS, formatMoney } from '../data/catalog';
 import { DEFAULT_STORE_SETTINGS, computeSalePricePkr } from '../config/sale';
 import {
@@ -577,7 +579,7 @@ export function AdminPanelModal({
   const [checkingRole, setCheckingRole] = useState(false);
   const [authError, setAuthError] = useState('');
 
-  const [activeTab, setActiveTab] = useState<'orders' | 'catalog'>('orders');
+  const [activeTab, setActiveTab] = useState<'orders' | 'catalog' | 'social'>('orders');
   const [orders, setOrders] = useState<PlacedOrder[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [filterStep, setFilterStep] = useState<'all' | 0 | 1 | 2 | 3>('all');
@@ -601,6 +603,22 @@ export function AdminPanelModal({
     setDraftPromoCode(saleSettings.promoCode);
     setDraftEndDate(toDateInputValue(saleSettings.saleEndIso));
   }, [saleSettings]);
+
+  const effectiveProducts = useMemo<Product[]>(() => {
+    return PRODUCTS.map((product) => {
+      const override = productOverrides[product.id];
+      if (!override) return product;
+      const mergedVariants = product.variants.map((variant, idx) => ({
+        ...variant,
+        pricePkr: override.variantPricesPkr[idx] ?? variant.pricePkr,
+      }));
+      return {
+        ...product,
+        inStock: override.inStock,
+        variants: mergedVariants,
+      };
+    });
+  }, [productOverrides]);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (currentUser) => {
@@ -837,6 +855,18 @@ export function AdminPanelModal({
                   <Tag className="h-3.5 w-3.5" />
                   <span>Prices, Stock &amp; Sale</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('social')}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-[13px] font-semibold transition-colors cursor-pointer ${
+                    activeTab === 'social'
+                      ? 'bg-[#261E19] text-white'
+                      : 'text-[#4F443C] hover:bg-white/60 hover:text-[#261E19]'
+                  }`}
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span>Facebook &amp; IG</span>
+                </button>
               </div>
 
               <button
@@ -934,7 +964,7 @@ export function AdminPanelModal({
                   )}
                 </div>
               </>
-            ) : (
+            ) : activeTab === 'catalog' ? (
               <div className="mt-5 space-y-6">
                 {/* Store-wide Launch Sale Control */}
                 <section className="rounded-xl border border-[#E7DDD0] bg-white p-5">
@@ -1063,6 +1093,11 @@ export function AdminPanelModal({
                   ))}
                 </div>
               </div>
+            ) : (
+              <AdminMetaSocialTab
+                products={effectiveProducts}
+                saleSettings={saleSettings}
+              />
             )}
           </div>
         )}
