@@ -182,7 +182,7 @@ export function buildSocialCaption(params: {
     : `${firstVariant.label}: PKR ${basePrice.toLocaleString('en-US')}`;
 
   const directBuyUrl = buildProductOrderUrl(product.id);
-  const whatsappOrderUrl = buildWhatsAppOrderUrl(product.name);
+  const whatsappShortUrl = `https://wa.me/${META_WHATSAPP_NUMBER}`;
 
   const footer = [
     `Cash on Delivery (Pakistan) · Free delivery over PKR 1,000 · Worldwide shipping`,
@@ -197,7 +197,7 @@ export function buildSocialCaption(params: {
         ? `${saleSettings.discountPercent}% OFF — ${product.name}`
         : `Fresh Batch Now Available — ${product.name}`,
       `Buy now: ${directBuyUrl}`,
-      `WhatsApp order: ${whatsappOrderUrl}`,
+      `WhatsApp: ${whatsappShortUrl}`,
       ``,
       `${product.shortDescription}`,
       `Origin: ${product.origin}`,
@@ -211,7 +211,7 @@ export function buildSocialCaption(params: {
     return [
       `Freshly packed & heading to ${safeCity}!`,
       `Order yours: ${directBuyUrl}`,
-      `WhatsApp order: ${whatsappOrderUrl}`,
+      `WhatsApp: ${whatsappShortUrl}`,
       ``,
       `Another sealed aroma-lock pouch of ${product.name} (${firstVariant.label}) is leaving our Punjab packing hub today. Zero fillers, zero dyes—just pure single-origin quality.`,
       `${priceLine}`,
@@ -223,7 +223,7 @@ export function buildSocialCaption(params: {
   return [
     `${product.name} — Pure, Natural & Authentic`,
     `Buy now: ${directBuyUrl}`,
-    `WhatsApp order: ${whatsappOrderUrl}`,
+    `WhatsApp: ${whatsappShortUrl}`,
     ``,
     `${product.shortDescription}`,
     `Origin: ${product.origin}`,
